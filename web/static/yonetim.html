@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velsia Güzellik · Yönetim</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/static/marka/logo-salon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="/static/stil.css?v=20">
+</head>
+<body>
+<header class="ust panel-ust"><div class="ic">
+  <a class="logo" href="/yonetim"><img src="/static/marka/logo-salon.svg" alt=""><span class="yazi"><b>Velsia</b><small>Yönetim</small></span></a>
+  <nav><a class="dugme kucuk" href="/" target="_blank">Siteyi aç</a>
+    <button class="kucuk gizli" id="cikisD" onclick="cikis()">Çıkış</button></nav>
+</div></header>
+
+<aside class="yan-menu gizli" id="yanMenu">
+  <a class="logo" href="/yonetim"><img src="/static/marka/logo-salon.svg" alt=""><span class="yazi"><b>Velsia</b><small>Yönetim</small></span></a>
+  <nav class="menu-ogeler">
+    <button data-s="onay" onclick="sekme('onay')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg><span>Onay bekleyenler</span><i class="sayac" id="onaySay"></i></button>
+    <button data-s="randevular" onclick="sekme('randevular')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Günlük liste</span></button>
+    <button data-s="hizmetler" onclick="sekme('hizmetler')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 18M8.6 16.4 20 6"/></svg><span>Hizmetler</span></button>
+    <button data-s="personel" onclick="sekme('personel')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span>Personel</span></button>
+    <button data-s="raporlar" onclick="sekme('raporlar')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Raporlar</span></button>
+  </nav>
+  <div class="yan-alt">
+    <a class="dugme kucuk" href="/" target="_blank">Siteyi aç ↗</a>
+    <div class="hesap"><span class="bas" id="hesapBas">S</span><span><b id="hesapAd">Yönetici</b><small id="hesapKullanici"></small></span>
+      <button class="kucuk" onclick="cikis()" aria-label="Çıkış yap" title="Çıkış yap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg></button></div>
+  </div>
+</aside>
+
+<main>
+  <!-- Giriş -->
+  <div id="giris" class="giris-ekran gizli">
+    <video class="giris-video" autoplay muted loop playsinline poster="/static/medya/salon-poster.jpg" aria-hidden="true"><source src="/static/medya/salon.mp4" type="video/mp4"></video>
+    <div class="giris-ic">
+      <div class="giris-sol">
+        <a class="logo" href="/"><img src="/static/marka/logo-salon.svg" alt=""><span class="yazi"><b>Velsia</b><small>Güzellik</small></span></a>
+        <div>
+          <h1>Salonunuz, <em>tek ekranda.</em></h1>
+          <p>Randevuları onaylayın, günün akışını izleyin, gelir ve primleri tek yerden takip edin.</p>
+        </div>
+      </div>
+      <form class="cam giris-kart" onsubmit="girisYap(event)" novalidate>
+        <img class="giris-isaret" src="/static/marka/logo-salon.svg" alt="">
+        <h2>Yönetici girişi</h2>
+        <div class="alan"><label for="kimlik">E-posta veya kullanıcı adı</label>
+          <span class="alan-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><input id="kimlik" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ornek@salon.com" required></span></div>
+        <div class="alan"><label for="parola">Şifre</label>
+          <span class="alan-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg><input id="parola" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            <button type="button" class="goster" onclick="parolaGoster()" aria-label="Şifreyi göster" id="gosterD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></div>
+        <label class="hatirla"><input type="checkbox" id="hatirla"><span class="kutucuk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Beni hatırla</label>
+        <div id="girisHata"></div>
+        <button class="birincil buyuk" id="girisD" type="submit">Giriş yap <span class="ok">→</span></button>
+      </form>
+    </div>
+  </div>
+
+  <div id="panel" class="gizli">
+    <div class="sayfa-ust">
+      <div><small id="bugunYazi"></small><h1 id="selam">Merhaba</h1></div>
+      <button class="kucuk mobil-cikis" onclick="cikis()">Çıkış</button>
+    </div>
+    <div class="kutular" id="kutular"></div>
+    <div id="mesaj"></div>
+
+    <!-- Onay bekleyenler -->
+    <section id="onay">
+      <div class="bolum-bas"><div><h2>Onay bekleyenler</h2><p>Gelecek randevular, en yakından başlayarak.</p></div>
+        <div class="arac"><select id="onayPersonel" onchange="onayCiz()"><option value="">Tüm personel</option></select>
+          <button class="kucuk" onclick="onayGetir()">Yenile</button></div></div>
+      <span class="onay-bilgi gizli" id="onayBilgi"></span>
+      <div id="onayListe"><div class="bos">Yükleniyor…</div></div>
+    </section>
+
+    <!-- Günlük liste -->
+    <section id="randevular" class="gizli">
+      <div class="bolum-bas"><div><h2>Günlük liste</h2><p id="gunOzet">Seçili günün tüm randevuları.</p></div>
+        <div class="arac gun-arac">
+          <button class="kucuk" onclick="gunKaydir(-1)" aria-label="Önceki gün">‹</button>
+          <input type="date" id="tarih" onchange="randevuGetir()">
+          <button class="kucuk" onclick="gunKaydir(1)" aria-label="Sonraki gün">›</button>
+          <button class="kucuk" onclick="$('tarih').value=bugun();randevuGetir()">Bugün</button>
+          <select id="personelSuz" onchange="randevuCiz()"><option value="">Tüm personel</option></select>
+          <div class="gorunum-sec" role="group" aria-label="Görünüm">
+            <button data-g="takvim" onclick="gorunumSec('takvim')">Takvim</button><button data-g="liste" onclick="gorunumSec('liste')">Liste</button>
+          </div>
+        </div></div>
+      <div id="randevuTablo"></div>
+    </section>
+
+    <div class="perde gizli" id="aPerde" onclick="if(event.target===this)pencereKapat()">
+      <div class="pencere a-pencere" id="aPencere" role="dialog" aria-modal="true"></div>
+    </div>
+
+    <!-- Hizmetler -->
+    <section id="hizmetler" class="gizli">
+      <div class="bolum-bas"><div><h2>Hizmetler</h2><p>Ad, süre, fiyat ve hizmeti verebilecek uzmanlar.</p></div></div>
+      <div class="kart yeni-hizmet">
+        <h3>Yeni hizmet ekle</h3>
+        <div class="yeni-alanlar">
+          <input id="yAd" placeholder="Hizmet adı">
+          <select id="yKat"></select>
+          <input id="ySure" type="number" step="15" min="15" placeholder="Süre (dk)">
+          <input id="yFiyat" type="number" min="0" placeholder="Fiyat (₺)">
+          <button class="birincil" onclick="hizmetEkle()">Ekle</button>
+        </div>
+      </div>
+      <div id="hizmetTablo"></div>
+    </section>
+
+    <!-- Personel -->
+    <section id="personel" class="gizli">
+      <div class="bolum-bas"><div><h2>Personel</h2><p>Haftalık çalışma planı ve izinler.</p></div></div>
+      <div class="kart yeni-hizmet yeni-personel">
+        <h3>Yeni personel ekle</h3>
+        <div class="yeni-alanlar">
+          <input id="pAd" placeholder="Ad" autocomplete="off">
+          <input id="pSoyad" placeholder="Soyad" autocomplete="off">
+          <input id="pTel" type="tel" placeholder="Telefon (05xx…)" autocomplete="off">
+          <input id="pEposta" type="email" placeholder="E-posta (isteğe bağlı)" autocomplete="off">
+          <input id="pUzman" placeholder="Uzmanlık (ör. Kuaför)">
+          <input id="pPrim" type="number" min="0" max="50" step="1" placeholder="Prim %" value="10">
+        </div>
+        <small class="yp-not">Yapabileceği hizmetler</small>
+        <div class="hk-uzman" id="pHizmet"></div>
+        <div class="yp-alt"><small>Varsayılan plan Pzt–Cmt 09:00–19:00; ekledikten sonra aşağıdan değiştirebilirsiniz.</small>
+          <button class="birincil" onclick="personelEkle()">Personeli ekle</button></div>
+      </div>
+      <div id="personelListe"></div>
+    </section>
+
+    <!-- Raporlar -->
+    <section id="raporlar" class="gizli">
+      <div class="bolum-bas"><div><h2>Raporlar</h2><p>Gelir, primler, popüler hizmetler ve stok durumu.</p></div></div>
+      <div class="rapor-izgara">
+        <div class="kart r-genis"><h3>Aylık gelir</h3><div id="rGelir"></div></div>
+        <div class="kart"><h3>Bu ayın primleri</h3><div id="rPrim"></div></div>
+        <div class="kart"><h3>En çok tercih edilenler</h3><div id="rPopuler"></div></div>
+        <div class="kart"><h3>Kritik stok</h3><div id="rStok"></div></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const TL = n => Number(n).toLocaleString('tr-TR', {maximumFractionDigits: 0}) + ' ₺';
+const kacis = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const DURUM = {bekliyor: 'Bekliyor', onaylandi: 'Onaylandı', tamamlandi: 'Tamamlandı', iptal: 'İptal', gelmedi: 'Gelmedi'};
+const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+let randevular = [], hizmetler = [], personeller = [];
+let mesajZamanlayici, onayZamanlayici, sonTarih, sonAranan;
+
+async function api(yol, secenek = {}) {
+  const y = await fetch(yol, {headers: {'Content-Type': 'application/json'}, ...secenek});
+  const veri = await y.json().catch(() => ({}));
+  if (y.status === 401 && !yol.endsWith('/login')) { girisGoster(); throw new Error('Oturum kapandı.'); }
+  if (!y.ok) throw new Error(veri.hata || 'Bağlantı hatası (' + y.status + ')');
+  return veri;
+}
+function mesaj(metin, tur = 'tamam') {
+  $('mesaj').innerHTML = `<div class="uyari ${tur}">${kacis(metin)}</div>`;
+  clearTimeout(mesajZamanlayici); mesajZamanlayici = setTimeout(() => $('mesaj').innerHTML = '', 4000);
+}
+const bugun = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+// ---------- Giriş ----------
+function girisGoster() {
+  document.body.classList.add('giris-acik'); document.body.classList.remove('panel-acik');
+  $('yanMenu').classList.add('gizli');
+  $('giris').classList.remove('gizli'); $('panel').classList.add('gizli'); $('cikisD').classList.add('gizli');
+  setTimeout(() => $('kimlik').focus(), 50);
+}
+function parolaGoster() {
+  const p = $('parola'), acik = p.type === 'password';
+  p.type = acik ? 'text' : 'password';
+  $('gosterD').classList.toggle('acik', acik);
+  $('gosterD').setAttribute('aria-label', acik ? 'Şifreyi gizle' : 'Şifreyi göster');
+}
+async function girisYap(e) {
+  e?.preventDefault();
+  const kimlik = $('kimlik').value.trim(), parola = $('parola').value;
+  if (!kimlik || !parola) {
+    $('girisHata').innerHTML = '<div class="uyari hata">E-posta / kullanıcı adı ve şifre gerekli.</div>';
+    return;
+  }
+  $('girisD').disabled = true; $('girisHata').innerHTML = '';
+  try {
+    await api('/api/admin/login', {method: 'POST', body: JSON.stringify({kimlik, parola, hatirla: $('hatirla').checked})});
+    $('parola').value = '';
+    basla();
+  } catch (err) {
+    $('girisHata').innerHTML = `<div class="uyari hata">${kacis(err.message)}</div>`;
+    $('giris').querySelector('.giris-kart').classList.remove('salla'); void $('giris').offsetWidth;
+    $('giris').querySelector('.giris-kart').classList.add('salla');
+  } finally { $('girisD').disabled = false; }
+}
+async function cikis() { await api('/api/admin/logout', {method: 'POST'}); girisGoster(); }
+async function basla() {
+  document.body.classList.remove('giris-acik'); document.body.classList.add('panel-acik');
+  $('yanMenu').classList.remove('gizli');
+  hesapGoster();
+  $('giris').classList.add('gizli'); $('panel').classList.remove('gizli'); $('cikisD').classList.remove('gizli');
+  $('tarih').value ||= bugun();
+  personeller = await api('/api/admin/staff');
+  $('personelSuz').innerHTML = '<option value="">Tüm personel</option>' +
+    personeller.map(p => `<option value="${p.id}">${kacis(p.ad)}</option>`).join('');
+  $('onayPersonel').innerHTML = '<option value="">Tüm personel</option>' +
+    personeller.map(p => `<option value="${p.id}">${kacis(p.ad)}</option>`).join('');
+  sekme('onay'); ozetGetir();
+  // Onay listesi açıkken 30 sn'de bir yenilenir (yeni gelen online randevular görünsün)
+  clearInterval(onayZamanlayici);
+  onayZamanlayici = setInterval(() => { if (!$('onay').classList.contains('gizli')) onayGetir(true); }, 30000);
+}
+function sekme(s) {
+  document.querySelectorAll('.menu-ogeler button').forEach(b => b.classList.toggle('secili', b.dataset.s === s));
+  ['onay', 'randevular', 'hizmetler', 'personel', 'raporlar'].forEach(x => $(x).classList.toggle('gizli', x !== s));
+  ({onay: onayGetir, randevular: randevuGetir, hizmetler: hizmetGetir, personel: personelCiz, raporlar: raporGetir})[s]();
+  const ust = document.querySelector('.sayfa-ust');
+  if (ust && ust.getBoundingClientRect().bottom < 0) scrollTo({top: 0});
+}
+async function hesapGoster() {
+  const saat = new Date().getHours();
+  const selam = saat < 6 ? 'İyi geceler' : saat < 12 ? 'Günaydın' : saat < 18 ? 'İyi günler' : 'İyi akşamlar';
+  $('bugunYazi').textContent = new Date().toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+  try {
+    const b = await api('/api/admin/me');
+    const ad = b.ad || 'Yönetici';
+    $('selam').textContent = selam;
+    $('hesapAd').textContent = ad; $('hesapBas').textContent = ad[0];
+    $('hesapKullanici').textContent = b.kullanici ? '@' + b.kullanici : '';
+  } catch { $('selam').textContent = selam; }
+}
+const KIK = {
+  takvim: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  bekle: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  ok: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  para: '<rect x="2.5" y="6" width="19" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',
+};
+const kik = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KIK[k]}</svg>`;
+
+// ---------- Onay bekleyenler ----------
+let bekleyenler = [];
+async function onayGetir(sessiz) {
+  if (!sessiz && !$('onayListe').querySelector('.onay-kart, .onay-bos')) $('onayListe').innerHTML = '<div class="bos">Yükleniyor…</div>';
+  try { bekleyenler = await api('/api/admin/pending'); onayCiz(); }
+  catch (e) { $('onayListe').innerHTML = `<div class="uyari hata">${kacis(e.message)}</div>`; }
+}
+function gunBaslik(t) {
+  const d = new Date(t + 'T12:00'), fark = Math.round((d - new Date(bugun() + 'T12:00')) / 864e5);
+  const ad = d.toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long'});
+  return fark === 0 ? 'Bugün · ' + ad : fark === 1 ? 'Yarın · ' + ad : ad;
+}
+function onayCiz() {
+  const p = $('onayPersonel').value;
+  const liste = bekleyenler.filter(r => !p || String(r.personel_id) === p);
+  $('onaySay').textContent = bekleyenler.length || '';
+  $('onayBilgi').textContent = liste.length ? `${liste.length} randevu onay bekliyor` : '';
+  if (!liste.length) {
+    $('onayListe').innerHTML = '<div class="kart onay-bos"><b>Hepsi tamam</b><span>Onay bekleyen randevu yok.</span></div>';
+    return;
+  }
+  const gunler = {};
+  liste.forEach(r => (gunler[r.tarih] ??= []).push(r));
+  $('onayListe').innerHTML = Object.entries(gunler).map(([t, l]) => `
+    <div class="onay-gun">
+      <div class="onay-gun-ust"><h2>${gunBaslik(t)}</h2><span>${l.length} randevu</span>
+        <button class="kucuk" onclick="topluOnay('${t}')">Günün tümünü onayla</button></div>
+      <div class="onay-izgara">${l.map(r => `
+        <div class="kart onay-kart" id="ok${r.randevu_id}">
+          <div class="onay-ust"><b>${r.baslangic.slice(11, 16)} – ${r.bitis.slice(11, 16)}</b><small>#${r.randevu_id}</small></div>
+          <div class="onay-musteri">${kacis(r.musteri)}<a href="tel:${kacis(r.telefon)}">${kacis(r.telefon)}</a></div>
+          <div class="onay-hizmet">${kacis(r.hizmetler)}${r.paketli ? ' <span class="rozet onaylandi">paket</span>' : ''}</div>
+          <div class="onay-alt"><span>${kacis(r.personel)}</span><b>${TL(r.tutar)}</b></div>
+          <div class="onay-dugme">
+            <button class="sil kucuk" onclick="onayKarar(${r.randevu_id}, 'iptal')">Reddet</button>
+            <button class="birincil kucuk" onclick="onayKarar(${r.randevu_id}, 'onaylandi')">Onayla</button>
+          </div>
+        </div>`).join('')}</div>
+    </div>`).join('');
+}
+async function onayKarar(id, durum) {
+  const kart = $('ok' + id);
+  kart?.classList.add('isleniyor');
+  try {
+    await api(`/api/admin/appointments/${id}/status`, {method: 'POST', body: JSON.stringify({durum})});
+    kart?.classList.add(durum === 'iptal' ? 'reddedildi' : 'onaylandi');
+    mesaj(durum === 'iptal' ? `#${id} reddedildi.` : `#${id} onaylandı.`);
+    setTimeout(() => { bekleyenler = bekleyenler.filter(r => r.randevu_id !== id); onayCiz(); ozetGetir(); }, 450);
+  } catch (e) { kart?.classList.remove('isleniyor'); mesaj(e.message, 'hata'); }
+}
+async function topluOnay(t) {
+  const p = $('onayPersonel').value;
+  const idler = bekleyenler.filter(r => r.tarih === t && (!p || String(r.personel_id) === p)).map(r => r.randevu_id);
+  if (!idler.length) return;
+  try {
+    const s = await api('/api/admin/appointments/bulk-status', {method: 'POST', body: JSON.stringify({idler, durum: 'onaylandi'})});
+    mesaj(`${s.basarili} randevu onaylandı.` + (s.hatali.length ? ` ${s.hatali.length} tanesi onaylanamadı.` : ''), s.hatali.length ? 'hata' : 'tamam');
+    onayGetir(true); ozetGetir();
+  } catch (e) { mesaj(e.message, 'hata'); }
+}
+
+async function ozetGetir() {
+  const r = await api('/api/admin/reports');
+  const o = r.ozet;
+  const buAy = r.aylik_gelir.at(-1), d = buAy?.degisim_yuzde;
+  $('kutular').innerHTML = [
+    ['takvim', 'Bugünkü randevu', o.bugun, 'Günlük listeyi aç', 'randevular', 'mor'],
+    ['bekle', 'Onay bekleyen', o.onay_bekleyen, o.onay_bekleyen ? 'Onaylanmayı bekliyor' : 'Hepsi tamam', 'onay', 'sari'],
+    ['ok', 'Yaklaşan', o.yaklasan, 'Onaylı ve bekleyen', 'onay', 'mavi'],
+    ['para', 'Bu ay gelir', buAy ? TL(buAy.gelir) : '—', d != null ? `${d > 0 ? '+' : ''}${d}% geçen aya göre` : 'Raporlara git', 'raporlar', 'yesil']]
+    .map(([ik, a, b, alt, hedef, renk]) => `<button class="kutu ${renk}" onclick="sekme('${hedef}')">
+      <span class="kutu-ikon">${kik(ik)}</span><small>${a}</small><b>${b}</b><em>${alt}</em></button>`).join('');
+  return r;
+}
+
+// ---------- Randevular ----------
+function gunKaydir(n) {
+  const d = new Date($('tarih').value + 'T12:00'); d.setDate(d.getDate() + n);
+  $('tarih').value = d.toISOString().slice(0, 10); randevuGetir();
+}
+async function randevuGetir() {
+  const alan = $('randevuTablo'), kap = alan.querySelector('.takvim-kap');
+  const ayniGun = sonTarih === $('tarih').value, kaydir = kap ? [kap.scrollTop, kap.scrollLeft] : null;
+  if (alan.children.length && !alan.querySelector('.bos')) alan.classList.add('bekle');
+  else alan.innerHTML = '<div class="bos">Yükleniyor…</div>';
+  try { randevular = await api('/api/admin/appointments?tarih=' + $('tarih').value); }
+  finally { alan.classList.remove('bekle'); }
+  sonTarih = $('tarih').value;
+  randevuCiz(ayniGun ? kaydir : null);
+}
+function islemler(r) {
+  const b = (d, ad, sinif = '') => `<button class="kucuk ${sinif}" onclick="durumYap(${r.randevu_id},'${d}')">${ad}</button>`;
+  const gecti = new Date(r.baslangic) <= new Date();
+  let h = '';
+  if (r.durum === 'bekliyor') h += b('onaylandi', 'Onayla') + ' ' + b('iptal', 'İptal', 'sil');
+  if (r.durum === 'onaylandi') h += (gecti ? b('tamamlandi', 'Tamamlandı') + ' ' + b('gelmedi', 'Gelmedi') + ' ' : '') + b('iptal', 'İptal', 'sil');
+  if (r.durum === 'tamamlandi' && r.tutar > r.odenen)
+    h += `<button class="kucuk" onclick="odemeAl(${r.randevu_id},'kart')">Kart</button> <button class="kucuk" onclick="odemeAl(${r.randevu_id},'nakit')">Nakit</button>`;
+  if (r.durum === 'tamamlandi' && r.tutar <= r.odenen) h += `<small style="color:var(--yesil)">${r.paketli && !r.tutar ? 'Paket seansı' : 'Ödendi'}</small>`;
+  return h;
+}
+let gorunum = (() => { try { return localStorage.getItem('salonGorunum'); } catch { return null; } })() || 'takvim';
+function gorunumSec(g) {
+  gorunum = g; try { localStorage.setItem('salonGorunum', g); } catch {}
+  randevuCiz();
+}
+function randevuCiz(kaydir) {
+  document.querySelectorAll('.gorunum-sec button').forEach(b => b.classList.toggle('secili', b.dataset.g === gorunum));
+  if (gorunum === 'takvim') return takvimCiz(kaydir);
+  const p = $('personelSuz').value;
+  const liste = randevular.filter(r => !p || r.personel_id == p);
+  const ciro = liste.filter(r => r.durum !== 'iptal').reduce((a, r) => a + r.tutar, 0);
+  $('gunOzet').textContent = `${new Date($('tarih').value + 'T12:00').toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long'})} · ${liste.length} randevu · ${TL(ciro)}`;
+  $('randevuTablo').innerHTML = !liste.length ? '<div class="kart onay-bos"><b>Randevu yok</b><span>Bu gün için kayıtlı randevu bulunmuyor.</span></div>' :
+    '<div class="gun-liste">' + liste.map(r => `
+      <div class="kart gun-satir d-${r.durum}">
+        <div class="gs-saat"><b>${r.baslangic.slice(11, 16)}</b><small>${r.bitis.slice(11, 16)}</small></div>
+        <div class="gs-bilgi"><b>${kacis(r.musteri)}</b><span>${kacis(r.hizmetler)}${r.paketli ? ' <span class="rozet onaylandi">paket</span>' : ''}</span>
+          <small><a href="tel:${kacis(r.telefon)}">${kacis(r.telefon)}</a> · ${kacis(r.personel)}</small></div>
+        <div class="gs-tutar"><b>${TL(r.tutar)}</b><span class="rozet ${r.durum}">${DURUM[r.durum]}</span></div>
+        <div class="gs-islem">${islemler(r)}</div>
+      </div>`).join('') + '</div>';
+}
+
+// ---------- Takvim görünümü (personel sütunları) ----------
+const DK_PX = 1.4;                                   // 1 dakika = 1.4 px → 1 saat 84 px
+const dk = s => { const [h, m] = s.slice(-5).split(':').map(Number); return h * 60 + m; };
+const saatYaz = d => String(Math.floor(d / 60)).padStart(2, '0') + ':' + String(d % 60).padStart(2, '0');
+function takvimCiz(kaydir) {
+  const tarih = $('tarih').value, p = $('personelSuz').value;
+  const gun = (new Date(tarih + 'T12:00').getDay() + 6) % 7 + 1;
+  const aktif = randevular.filter(r => r.durum !== 'iptal');
+  const iptalSay = randevular.length - aktif.length;
+  let sutun = personeller.filter(x => (x.aktif || aktif.some(r => r.personel_id === x.id)) && (!p || x.id == p));
+  const planlar = sutun.map(x => x.plan.find(g => g.gun === gun));
+  let bas = 9 * 60, son = 20 * 60;
+  planlar.forEach(g => { if (g) { bas = Math.min(bas, dk(g.baslangic)); son = Math.max(son, dk(g.bitis)); } });
+  aktif.forEach(r => { bas = Math.min(bas, dk(r.baslangic.slice(11, 16))); son = Math.max(son, dk(r.bitis.slice(11, 16))); });
+  bas = Math.floor(bas / 60) * 60; son = Math.ceil(son / 60) * 60;
+  const yuk = (son - bas) * DK_PX;
+  const ciro = aktif.reduce((a, r) => a + r.tutar, 0);
+  $('gunOzet').textContent = `${new Date(tarih + 'T12:00').toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long'})} · ${aktif.length} randevu · ${TL(ciro)}${iptalSay ? ` · ${iptalSay} iptal` : ''}`;
+  if (!sutun.length) { $('randevuTablo').innerHTML = '<div class="kart onay-bos"><b>Personel yok</b></div>'; return; }
+
+  let etiket = '';
+  for (let d = bas; d < son; d += 60) etiket += `<span style="top:${(d - bas) * DK_PX}px">${saatYaz(d)}</span>`;
+  const simdi = new Date(), bugunMu = tarih === bugun();
+  const simdiDk = simdi.getHours() * 60 + simdi.getMinutes();
+
+  const sutunlar = sutun.map((x, i) => {
+    const g = planlar[i];
+    let golge = '';
+    if (!g) golge = `<div class="tk-kapali" style="top:0;height:${yuk}px"><span>Çalışmıyor</span></div>`;
+    else {
+      if (dk(g.baslangic) > bas) golge += `<div class="tk-kapali" style="top:0;height:${(dk(g.baslangic) - bas) * DK_PX}px"></div>`;
+      if (dk(g.bitis) < son) golge += `<div class="tk-kapali" style="top:${(dk(g.bitis) - bas) * DK_PX}px;height:${(son - dk(g.bitis)) * DK_PX}px"></div>`;
+    }
+    (x.izinler || []).forEach(iz => {
+      const ib = new Date(iz.baslangic), ie = new Date(iz.bitis), gb = new Date(tarih + 'T00:00'), ge = new Date(tarih + 'T23:59');
+      if (ib > ge || ie < gb) return;
+      const a = Math.max(bas, ib < gb ? 0 : ib.getHours() * 60 + ib.getMinutes()), z = Math.min(son, ie > ge ? 1440 : ie.getHours() * 60 + ie.getMinutes());
+      if (z > a) golge += `<div class="tk-kapali izin" style="top:${(a - bas) * DK_PX}px;height:${(z - a) * DK_PX}px"><span>İzin${iz.aciklama ? ' · ' + kacis(iz.aciklama) : ''}</span></div>`;
+    });
+    const bloklar = aktif.filter(r => r.personel_id === x.id).map(r => {
+      const a = dk(r.baslangic.slice(11, 16)), z = dk(r.bitis.slice(11, 16)), h = (z - a) * DK_PX;
+      return `<button class="tk-blok d-${r.durum} ${h < 46 ? 'kisa' : ''}" style="top:${(a - bas) * DK_PX}px;height:${h - 2}px" onclick="event.stopPropagation();randevuDetay(${r.randevu_id})">
+        <small>${r.baslangic.slice(11, 16)}–${r.bitis.slice(11, 16)}</small><b>${kacis(r.musteri)}</b><span>${kacis(r.hizmetler)}</span></button>`;
+    }).join('');
+    return `<div class="tk-sutun" style="height:${yuk}px" onclick="bosTik(event, ${x.id}, ${bas})" title="Boş alana tıklayın: yeni randevu">${golge}${bloklar}</div>`;
+  });
+  const basliklar = sutun.map(x => {
+    const n = aktif.filter(r => r.personel_id === x.id).length;
+    return `<div class="tk-ad"><span class="bas">${kacis(x.ad[0])}</span><div><b>${kacis(x.ad)}</b><small>${n ? n + ' randevu' : 'Boş'}</small></div></div>`;
+  });
+  $('randevuTablo').innerHTML = `
+    <div class="kart takvim-kap"><div class="takvim" style="--sut:${sutun.length}">
+      <div class="tk-kose"></div>${basliklar.join('')}
+      <div class="tk-saatler" style="height:${yuk}px">${etiket}</div>${sutunlar.join('')}
+      ${bugunMu && simdiDk > bas && simdiDk < son ? `<div class="tk-simdi" style="top:calc(var(--tk-bas) + ${(simdiDk - bas) * DK_PX}px)"><span>${saatYaz(simdiDk)}</span></div>` : ''}
+    </div></div>
+    <div class="tk-lejant"><span class="d-bekliyor">Onay bekliyor</span><span class="d-onaylandi">Onaylı</span><span class="d-tamamlandi">Tamamlandı</span><span class="d-gelmedi">Gelmedi</span><span class="tk-ipucu">Boş bir saate tıklayarak telefonla gelen randevuyu ekleyin.</span></div>`;
+  const kap = document.querySelector('.takvim-kap');
+  if (kaydir) [kap.scrollTop, kap.scrollLeft] = kaydir;            // işlemden sonra aynı yerde kal
+  else if (bugunMu) kap.scrollTop = Math.max(0, (simdiDk - bas) * DK_PX - 120);
+}
+
+function pencereAc(html) { $('aPencere').innerHTML = html; $('aPerde').classList.remove('gizli'); document.body.style.overflow = 'hidden'; }
+function pencereKapat() { $('aPerde').classList.add('gizli'); document.body.style.overflow = ''; }
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('aPerde').classList.contains('gizli')) pencereKapat(); });
+const KAPAT = '<button class="kapat" onclick="pencereKapat()" aria-label="Kapat">✕</button>';
+
+function randevuDetay(id) {
+  const r = randevular.find(x => x.randevu_id === id); if (!r) return;
+  pencereAc(`<div class="ap-bas"><div><span class="rozet ${r.durum}">${DURUM[r.durum]}</span><h2>${kacis(r.musteri)}</h2>
+      <p class="alt">${new Date(r.baslangic).toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long'})} · ${r.baslangic.slice(11, 16)}–${r.bitis.slice(11, 16)}</p></div>${KAPAT}</div>
+    <dl class="ap-bilgi">
+      <dt>Hizmet</dt><dd>${kacis(r.hizmetler)}${r.paketli ? ' <span class="rozet onaylandi">paket</span>' : ''}</dd>
+      <dt>Uzman</dt><dd>${kacis(r.personel)}</dd>
+      <dt>Telefon</dt><dd><a href="tel:${kacis(r.telefon)}">${kacis(r.telefon)}</a></dd>
+      <dt>Tutar</dt><dd>${TL(r.tutar)}${r.odenen ? ` · ödenen ${TL(r.odenen)}` : ''}</dd>
+      <dt>No</dt><dd>#${r.randevu_id}</dd>
+    </dl>
+    <div class="ap-islem">${islemler(r) || '<small class="soluk">İşlem yok</small>'}</div>`);
+}
+
+async function bosTik(e, pid, bas) {
+  const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+  const d = Math.floor((bas + y / DK_PX) / 15) * 15;
+  if (!hizmetler.length) hizmetler = await api('/api/admin/services');
+  const yapar = hizmetler.filter(h => h.aktif && (h.personel || []).includes(pid));
+  const per = personeller.find(x => x.id === pid);
+  const kat = [...new Set(yapar.map(h => h.kategori))];
+  pencereAc(`<div class="ap-bas"><div><h2>Yeni randevu</h2><p class="alt">${kacis(per.ad)} · ${new Date($('tarih').value + 'T12:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', weekday: 'long'})}</p></div>${KAPAT}</div>
+    <form class="yr-form" onsubmit="event.preventDefault();yeniKaydet(${pid})">
+      <div class="yr-ust">
+        <label>Saat<input type="time" id="yrSaat" value="${saatYaz(d)}" step="900" required></label>
+        <label>Telefon<input id="yrTel" type="tel" inputmode="numeric" placeholder="05xx xxx xx xx" required onblur="musteriAra()" oninput="if(this.value.replace(/\\D/g,'').length===11)musteriAra()"></label>
+      </div>
+      <div id="yrMusteri" class="yr-musteri"></div>
+      <div class="yr-ust">
+        <label>Ad<input id="yrAd" required></label>
+        <label>Soyad<input id="yrSoyad" required></label>
+      </div>
+      <div class="yr-hizmet">${kat.map(k => `<div><small>${kacis(k)}</small><div class="yr-cipler">${yapar.filter(h => h.kategori === k).map(h =>
+        `<label class="cip"><input type="checkbox" name="yrH" value="${h.id}" data-dk="${h.sure_dk}" data-tl="${h.fiyat}" onchange="yrToplam()"><span>${kacis(h.ad)} <small>${h.sure_dk} dk</small></span></label>`).join('')}</div></div>`).join('')}</div>
+      <label class="cip yr-onay"><input type="checkbox" id="yrKvkk" required><span>Müşteri, bilgilerinin randevu için işlenmesine sözlü onay verdi (KVKK)</span></label>
+      <div id="yrHata"></div>
+      <div class="yr-alt"><span id="yrToplam" class="soluk">Hizmet seçin</span><button class="birincil" id="yrD">Randevuyu ekle</button></div>
+    </form>`);
+  setTimeout(() => $('yrTel').focus(), 50);
+}
+function yrToplam() {
+  const s = [...document.querySelectorAll('[name=yrH]:checked')];
+  const dkT = s.reduce((a, x) => a + +x.dataset.dk, 0), tl = s.reduce((a, x) => a + +x.dataset.tl, 0);
+  $('yrToplam').textContent = s.length ? `${s.length} hizmet · ${dkT} dk · ${TL(tl)} · bitiş ${saatYaz(dk($('yrSaat').value) + dkT)}` : 'Hizmet seçin';
+}
+async function musteriAra() {
+  const t = $('yrTel').value; if (t.replace(/\D/g, '').length < 10 || sonAranan === t) return;
+  sonAranan = t;
+  try {
+    const m = await api('/api/admin/customer?telefon=' + encodeURIComponent(t));
+    $('yrAd').value = m.ad; $('yrSoyad').value = m.soyad; $('yrKvkk').checked = true;
+    $('yrMusteri').innerHTML = `<div class="uyari tamam">Kayıtlı müşteri: <b>${kacis(m.ad)} ${kacis(m.soyad)}</b> · ${m.ziyaret} ziyaret${m.son_ziyaret ? ' · son ' + new Date(m.son_ziyaret).toLocaleDateString('tr-TR') : ''}${m.gelmedi ? ` · <b class="kirmizi">${m.gelmedi} kez gelmedi</b>` : ''}</div>`;
+  } catch { $('yrMusteri').innerHTML = '<small class="soluk">Yeni müşteri: ad ve soyadı yazın.</small>'; }
+}
+async function yeniKaydet(pid) {
+  const h = [...document.querySelectorAll('[name=yrH]:checked')].map(x => +x.value);
+  if (!h.length) { $('yrHata').innerHTML = '<div class="uyari hata">En az bir hizmet seçin.</div>'; return; }
+  $('yrD').disabled = true; $('yrHata').innerHTML = '';
+  try {
+    const r = await api('/api/appointments', {method: 'POST', body: JSON.stringify({
+      ad: $('yrAd').value, soyad: $('yrSoyad').value, telefon: $('yrTel').value, kvkk: $('yrKvkk').checked,
+      personel: pid, hizmetler: h, baslangic: $('tarih').value + 'T' + $('yrSaat').value})});
+    await api(`/api/admin/appointments/${r.randevu_id}/status`, {method: 'POST', body: JSON.stringify({durum: 'onaylandi'})});
+    pencereKapat(); mesaj(`Randevu #${r.randevu_id} eklendi ve onaylandı`); randevuGetir(); ozetGetir();
+  } catch (e) { $('yrHata').innerHTML = `<div class="uyari hata">${kacis(e.message)}</div>`; $('yrD').disabled = false; }
+}
+
+async function durumYap(id, d) {
+  try {
+    await api(`/api/admin/appointments/${id}/status`, {method: 'POST', body: JSON.stringify({durum: d})});
+    mesaj('Randevu #' + id + ': ' + DURUM[d]); pencereKapat();
+    randevuGetir(); ozetGetir();
+  } catch (e) { mesaj(e.message, 'hata'); }
+}
+async function odemeAl(id, yontem) {
+  try {
+    const r = await api(`/api/admin/appointments/${id}/payment`, {method: 'POST', body: JSON.stringify({yontem})});
+    mesaj(r.mesaj); pencereKapat(); randevuGetir(); ozetGetir();
+  } catch (e) { mesaj(e.message, 'hata'); }
+}
+
+// ---------- Hizmetler ----------
+async function hizmetGetir() {
+  const [liste, kat] = await Promise.all([api('/api/admin/services'), api('/api/admin/categories')]);
+  hizmetler = liste;
+  $('yKat').innerHTML = kat.map(k => `<option value="${k.id}">${kacis(k.ad)}</option>`).join('');
+  const gruplar = {};
+  liste.forEach(h => (gruplar[h.kategori] ??= []).push(h));
+  $('hizmetTablo').innerHTML = Object.entries(gruplar).map(([k, l]) => `
+    <div class="hizmet-grup"><h3>${kacis(k)} <small>${l.length}</small></h3><div class="hizmet-izgara">${l.map(h => `
+      <div class="kart hizmet-kart ${h.aktif ? '' : 'pasif'}" data-id="${h.id}">
+        <div class="hk-ust"><input value="${kacis(h.ad)}" data-a="ad" aria-label="Hizmet adı">
+          <label class="anahtar" title="Aktif"><input type="checkbox" data-a="aktif" ${h.aktif ? 'checked' : ''} onchange="this.closest('.hizmet-kart').classList.toggle('pasif', !this.checked)"><span></span></label></div>
+        <div class="hk-sayilar">
+          <label><small>Süre (dk)</small><input type="number" step="15" min="15" value="${h.sure_dk}" data-a="sure_dk"></label>
+          <label><small>Fiyat (₺)</small><input type="number" min="0" value="${h.fiyat}" data-a="fiyat"></label>
+        </div>
+        <div class="hk-uzman">${personeller.map(p => `<label class="cip"><input type="checkbox" data-p="${p.id}" ${h.personel.includes(p.id) ? 'checked' : ''}><span>${kacis(p.ad.split(' ')[0])}</span></label>`).join('')}</div>
+        <button class="kucuk birincil" onclick="hizmetKaydet(${h.id}, this)">Kaydet</button>
+      </div>`).join('')}</div></div>`).join('');
+}
+async function hizmetKaydet(id, b) {
+  const tr = b.closest('.hizmet-kart'), v = a => tr.querySelector(`[data-a="${a}"]`);
+  try {
+    await api('/api/admin/services/' + id, {method: 'PUT', body: JSON.stringify({
+      ad: v('ad').value, sure_dk: +v('sure_dk').value, fiyat: +v('fiyat').value, aktif: v('aktif').checked,
+      personel: [...tr.querySelectorAll('[data-p]:checked')].map(c => +c.dataset.p)})});
+    mesaj('Hizmet kaydedildi.');
+  } catch (e) { mesaj(e.message, 'hata'); }
+}
+async function hizmetEkle() {
+  try {
+    await api('/api/admin/services', {method: 'POST', body: JSON.stringify({
+      ad: $('yAd').value, kategori_id: +$('yKat').value, sure_dk: +$('ySure').value, fiyat: +$('yFiyat').value})});
+    mesaj('Hizmet eklendi. Hangi uzmanların yapabileceğini işaretleyip kaydedin.');
+    ['yAd', 'ySure', 'yFiyat'].forEach(i => $(i).value = '');
+    hizmetGetir();
+  } catch (e) { mesaj(e.message, 'hata'); }
+}
+
+// ---------- Personel ----------
+async function personelCiz() {
+  const [liste, hz] = await Promise.all([api('/api/admin/staff'), api('/api/admin/services')]);
+  personeller = liste;
+  if (!$('pHizmet').children.length)
+    $('pHizmet').innerHTML = hz.filter(h => h.aktif).map(h => `<label class="cip"><input type="checkbox" value="${h.id}"><span>${kacis(h.ad)}</span></label>`).join('');
+  const tarihYaz = t => new Date(t).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+  $('personelListe').innerHTML = '<div class="personel-izgara">' + personeller.map(p => {
+    const plan = Object.fromEntries(p.plan.map(g => [g.gun, g]));
+    return `<div class="kart personel-kart ${p.aktif ? '' : 'pasif'}" data-id="${p.id}">
+      <div class="pk-ust"><span class="bas">${kacis(p.ad[0])}</span><div><b>${kacis(p.ad)}</b><small>${kacis(p.uzmanlik)}</small></div>
+        <span class="prim">%${Math.round(p.prim_orani * 100)} prim</span>
+        <label class="anahtar" title="${p.aktif ? 'Aktif' : 'Pasif'}"><input type="checkbox" ${p.aktif ? 'checked' : ''} onchange="personelDurum(${p.id}, this)"><span></span></label></div>
+      <div class="hafta">${GUNLER.map((g, i) => { const x = plan[i + 1]; return `<div class="gun-hucre ${x ? '' : 'kapali'}" data-gun="${i + 1}">
+        <label class="gun-ad"><input type="checkbox" ${x ? 'checked' : ''} onchange="this.closest('.gun-hucre').classList.toggle('kapali', !this.checked)"><span>${['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][i]}</span></label>
+        <input type="time" step="900" value="${x?.baslangic || '09:00'}" aria-label="${g} başlangıç"><input type="time" step="900" value="${x?.bitis || '19:00'}" aria-label="${g} bitiş"></div>`; }).join('')}</div>
+      <button class="birincil kucuk" onclick="planKaydet(${p.id})">Planı kaydet</button>
+      <div class="izin">
+        <small>İzin ekle</small>
+        <div class="izin-alan"><input type="datetime-local" step="900" id="iB${p.id}" aria-label="İzin başlangıcı"><input type="datetime-local" step="900" id="iS${p.id}" aria-label="İzin bitişi">
+          <button class="kucuk" onclick="izinEkle(${p.id})">Ekle</button></div>
+        ${p.izinler.length ? '<div class="izinler">' + p.izinler.map(i => `<span class="cip-sabit">${tarihYaz(i.baslangic)} – ${tarihYaz(i.bitis)}${i.aciklama ? ' · ' + kacis(i.aciklama) : ''}</span>`).join('') + '</div>' : ''}
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+}
+async function personelEkle() {
+  try {
+    const r = await api('/api/admin/staff', {method: 'POST', body: JSON.stringify({
+      ad: $('pAd').value, soyad: $('pSoyad').value, telefon: $('pTel').value, eposta: $('pEposta').value,
+      uzmanlik: $('pUzman').value, prim_orani: +$('pPrim').value / 100,
+      hizmetler: [...document.querySelectorAll('#pHizmet input:checked')].map(c => +c.value)})});
+    mesaj(r.mesaj);
+    ['pAd', 'pSoyad', 'pTel', 'pEposta', 'pUzman'].forEach(i => $(i).value = '');
+    document.querySelectorAll('#pHizmet input').forEach(c => c.checked = false);
+    await personelCiz();
+    document.querySelector(`.personel-kart[data-id="${r.id}"]`)?.scrollIntoView({behavior: 'smooth', block: 'center'});
+  } catch (e) { mesaj(e.message, 'hata'); scrollTo({top: 0, behavior: 'smooth'}); }
+}
+async function personelDurum(id, kutu) {
+  try {
+    const r = await api(`/api/admin/staff/${id}/status`, {method: 'PUT', body: JSON.stringify({aktif: kutu.checked})});
+    kutu.closest('.personel-kart').classList.toggle('pasif', !r.aktif);
+    mesaj(r.aktif ? 'Personel aktif; yeni randevu alabilir.' : 'Personel pasif; yeni randevu alamaz.');
+  } catch (e) { kutu.checked = !kutu.checked; mesaj(e.message, 'hata'); }
+}
+async function planKaydet(id) {
+  const kart = document.querySelector(`.personel-kart[data-id="${id}"]`);
+  const plan = [...kart.querySelectorAll('[data-gun]')].filter(td => td.querySelector('[type=checkbox]').checked)
+    .map(td => { const [b, s] = td.querySelectorAll('[type=time]'); return {gun: +td.dataset.gun, baslangic: b.value, bitis: s.value}; });
+  try {
+    await api(`/api/admin/staff/${id}/plan`, {method: 'PUT', body: JSON.stringify(plan)});
+    mesaj('Çalışma planı kaydedildi.');
+  } catch (e) { mesaj(e.message, 'hata'); }
+}
+async function izinEkle(id) {
+  try {
+    await api(`/api/admin/staff/${id}/leave`, {method: 'POST', body: JSON.stringify({baslangic: $('iB' + id).value, bitis: $('iS' + id).value})});
+    mesaj('İzin eklendi.'); personelCiz();
+  } catch (e) { mesaj(e.message, 'hata'); }
+}
+
+// ---------- Raporlar ----------
+async function raporGetir() {
+  const r = await ozetGetir();
+  const enCok = Math.max(...r.aylik_gelir.map(a => a.gelir), 1);
+  $('rGelir').innerHTML = '<div class="sutun-grafik">' + r.aylik_gelir.map((a, i, l) => `
+    <div class="sutun ${i === l.length - 1 ? 'son' : ''}" title="${TL(a.gelir)}">
+      <span class="deger">${a.gelir >= 1000 ? Math.round(a.gelir / 1000) + ' bin' : Math.round(a.gelir)}</span>
+      <div class="cubuk-dik" style="height:${Math.max(4, 100 * a.gelir / enCok)}%"></div>
+      <small>${new Date(a.ay + 'T12:00').toLocaleDateString('tr-TR', {month: 'short'})}</small>
+      ${a.degisim_yuzde != null ? `<em class="${a.degisim_yuzde >= 0 ? 'art' : 'az'}">${a.degisim_yuzde > 0 ? '+' : ''}${a.degisim_yuzde}%</em>` : '<em></em>'}
+    </div>`).join('') + '</div>';
+  $('rStok').innerHTML = !r.kritik_stok.length ? '<div class="bos">Kritik seviyede ürün yok.</div>' :
+    '<div class="r-liste">' + r.kritik_stok.map(s => `<div class="r-satir"><span><b>${kacis(s.ad)}</b><small>Kritik seviye ${s.kritik_seviye} · ${s.kac_gun_yeter ?? '—'} gün yeter</small></span>
+      <span class="rozet gelmedi">${s.stok} ${s.birim}</span></div>`).join('') + '</div>';
+  $('rPrim').innerHTML = '<div class="r-liste">' + r.personel_prim.map(p => `<div class="r-satir">
+      <span class="sira s${p.sira}">${p.sira}</span><span><b>${kacis(p.personel)}</b><small>${p.tamamlanan} tamamlanan · puan ${p.ortalama_puan ?? '—'}</small></span>
+      <b class="tutar">${TL(p.prim)}</b></div>`).join('') + '</div>';
+  const enPop = Math.max(...r.populer.map(p => p.randevu_sayisi), 1);
+  $('rPopuler').innerHTML = '<div class="r-liste">' + r.populer.map(p => `<div class="r-satir r-bar">
+      <span class="sira">${p.genel_sira}</span><span class="r-orta"><b>${kacis(p.ad)}</b><span class="mini-cubuk"><i style="width:${100 * p.randevu_sayisi / enPop}%"></i></span></span>
+      <span class="r-sag"><b>${p.randevu_sayisi}</b><small>${TL(p.ciro)}</small></span></div>`).join('') + '</div>';
+}
+
+api('/api/admin/me').then(r => r.yonetici ? basla() : girisGoster()).catch(() => girisGoster());
+</script>
+</body>
+</html>

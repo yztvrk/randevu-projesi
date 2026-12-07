@@ -1,0 +1,404 @@
+% ============================================================
+%  Proje Raporu - Öztürk Bağcı (240312006)
+%  Veri Haberleşmesi ve Bilgisayar Ağları
+%  Derleme: tectonic VH_Rapor_240312006.tex  (ya da XeLaTeX)
+% ============================================================
+\input{ortak.tex}
+
+\begin{document}
+
+% ================= KAPAK / ÖZET =================
+\begin{center}
+\vspace*{1.6cm}
+{\LARGE Güzellik Salonları için\\[2pt] Web Tabanlı Randevu Sistemi\par}
+\vspace{4pt}
+{\large İstemci\textendash{}Sunucu Mimarisiyle Online Randevu Yönetimi\par}
+\vspace{1.2cm}
+{\large Öztürk Bağcı\par}
+\vspace{2pt}
+Öğrenci No: 240312006\\
+Yazılım Mühendisliği, 3. Sınıf Öğrencisi
+\vspace{0.8cm}
+
+{\large Aralık 2026\par}
+\vspace{1.2cm}
+
+\textbf{Veri Haberleşmesi ve Bilgisayar Ağları}\\
+Proje Raporu
+\vspace{0.8cm}
+
+\textbf{Özet}
+\end{center}
+
+\begin{quote}
+\small
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+\indent Bu projede güzellik salonları için istemci\textendash{}sunucu mimarisinde çalışan bir
+web randevu sistemi geliştirilmiştir. Müşteri tarayıcıdan hizmet, uzman ve saat seçerek dört
+adımda randevu alır, randevularını telefon numarasıyla listeler ve iptal eder. Salon yöneticisi
+kullanıcı adı veya e-posta ve şifreyle girdiği panelde bekleyen randevuları onaylar, günlük
+listeyi, hizmetleri, personeli, çalışma planlarını ve raporları yönetir.
+
+Tarayıcı ile sunucu arasındaki tüm haberleşme HTTP üzerinden JSON biçiminde yapılır; sunucu
+27 REST uç noktası sunar ve standart durum kodlarıyla (200, 201, 400, 401, 404, 409, 429)
+yanıt verir. Aynı personele aynı saatte iki randevu verilmesi sunucu tarafında, veritabanının
+dışlama kısıtıyla engellenmiştir: aynı saate eşzamanlı gönderilen 10 istekten yalnızca biri
+201 almış, dokuzu 409 ile reddedilmiştir. Sistem yerel ağda ve ek olarak HTTPS ile internette
+(\url{https://randevu.velsiasoftware.com}) çalışır durumdadır.
+\end{quote}
+
+\vspace{0.3cm}
+\textbf{Anahtar kelimeler:} Randevu sistemi, istemci\textendash{}sunucu, HTTP, REST API, JSON, eşzamanlılık.
+
+\textbf{Kaynak kod:} Flask sunucusu (\kod{web/app.py}), müşteri ve yönetici arayüzleri
+(\kod{web/static}), veritabanı betikleri (\kod{db/}), testler (\kod{testler/}). Toplam yaklaşık
+3.800 satır.
+
+\newpage
+\tableofcontents
+\newpage
+
+% ================= 1. GİRİŞ =================
+\section{Giriş}
+
+Güzellik salonlarında randevuların telefon, defter ya da mesajlaşma uygulamasıyla tutulması;
+çift randevuya, geç fark edilen iptallere ve değerlendirilemeyen boş saatlere yol açar. Öneri
+belgesinde bu sürecin, tarayıcı ile sunucunun HTTP üzerinden JSON alışverişi yaptığı bir web
+uygulamasına taşınması hedeflenmişti~\cite{kurose,rfc9110}.
+
+Bu raporda gerçekleştirilen sistem, ağ ve protokol açısından anlatılmaktadır: mimari (Bölüm~2),
+REST arayüzü ve durum kodları (Bölüm~3), arayüzler ve oturum yönetimi (Bölüm~4), çakışma
+denetimi (Bölüm~5), testler ve ölçümler (Bölüm~6). Bölüm~7'de öneride söz verilenler tek tek
+yapılanlarla karşılaştırılmıştır.
+
+Proje, aynı dönemde Veritabanı Yönetim Sistemleri dersine de sunulmuştur. Veritabanı tasarımı,
+iş kuralları ve güvenlik politikaları o dersin raporunda ayrıntılı anlatılmış; burada yalnızca
+haberleşme ile ilgili kısımları özetlenmiştir.
+
+% ================= 2. MİMARİ =================
+\section{Sistem Mimarisi}
+
+Sistem öneride olduğu gibi üç katmandan oluşur (Şekil~\ref{fig:mimari}). Tek fark, iki dersin
+ortak kullanabilmesi için veritabanı olarak SQLite yerine PostgreSQL seçilmesidir; bu seçim
+haberleşme katmanını etkilemez, sunucu yine yalnızca SQL çağrıları yapar.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, minimum width=3.1cm, minimum height=1.5cm, font=\small},
+  lbl/.style={font=\scriptsize},
+  >={Stealth[length=2mm]}
+]
+\node[box] (cli) {\textbf{İstemci}\\Tarayıcı (telefon,\\bilgisayar)\\HTML, CSS, JS};
+\node[box, right=3cm of cli] (srv) {\textbf{Sunucu}\\Flask + gunicorn\\REST API (JSON)};
+\node[box, right=3cm of srv] (db) {\textbf{Veritabanı}\\PostgreSQL 17\\kurallar, yordamlar};
+\draw[->] ([yshift=5pt]cli.east) -- node[above,lbl]{HTTP istek} ([yshift=5pt]srv.west);
+\draw[<-] ([yshift=-5pt]cli.east) -- node[below,lbl]{JSON yanıt} ([yshift=-5pt]srv.west);
+\draw[->] ([yshift=5pt]srv.east) -- node[above,lbl]{SQL çağrısı} ([yshift=5pt]db.west);
+\draw[<-] ([yshift=-5pt]srv.east) -- node[below,lbl]{sonuç / hata} ([yshift=-5pt]db.west);
+\end{tikzpicture}
+\caption{Gerçekleştirilen sistem mimarisi.}
+\label{fig:mimari}
+\end{figure}
+
+\textbf{İstemci.} Ayrı bir çatı kullanılmadan düz HTML, CSS ve JavaScript ile yazılmıştır.
+Sayfa bir kez yüklendikten sonra tüm veri \kod{fetch()} ile JSON olarak alınır; sayfa yenilenmez.
+
+\textbf{Sunucu.} Python Flask ile yazılmıştır. İş kurallarını kendisi uygulamaz; veritabanındaki
+saklı yordamları çağırır ve veritabanının döndürdüğü hata kodlarını HTTP durum kodlarına çevirir
+(Bölüm~3.2). Yerel ağda Flask'ın kendi sunucusu \kod{0.0.0.0:5050} adresinde, internette
+3 işlem \(\times\) 4 iş parçacıklı gunicorn ile çalışır.
+
+\textbf{Yayın (öneride kapsam dışıydı).} Sistem ek olarak bir sanal sunucuda Docker ile
+yayınlanmıştır. İstek yolu: tarayıcı \(\rightarrow\) Cloudflare (DNS ve vekil) \(\rightarrow\)
+Traefik (TLS sonlandırma, Let's Encrypt sertifikası) \(\rightarrow\) gunicorn \(\rightarrow\)
+PostgreSQL. Bu sayede öneride ``ileriki çalışma'' olarak bırakılan HTTPS de sağlanmıştır.
+
+% ================= 3. REST API =================
+\section{REST Arayüzü}
+
+\subsection{Uç noktalar}
+
+Öneride sayılan altı uç noktanın tamamı \kod{/api} öneki altında gerçekleştirilmiş, yönetici
+işlemleri için ek uç noktalar eklenmiştir (Tablo~\ref{tab:api}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{0.33\textwidth} Y >{\raggedright\arraybackslash}p{0.15\textwidth}@{}}
+\toprule
+\textbf{Yöntem} & \textbf{Yol} & \textbf{İşlev} & \textbf{Kodlar} \\
+\midrule
+GET & \kod{/api/services} & Aktif hizmetler (ad, süre, fiyat) & 200 \\
+GET & \kod{/api/staff} & Seçilen hizmetlerin tümünü yapabilen uzmanlar (\kod{?hizmet=1,2}) & 200 \\
+GET & \kod{/api/slots} & Uzmanın o günkü boş başlangıç saatleri (personel, tarih, hizmet) & 200, 400 \\
+POST & \kod{/api/appointments} & Randevu al & 201, 400, 404, 409 \\
+GET & \kod{/api/appointments} & Müşterinin randevuları (\kod{?telefon=}) & 200, 404 \\
+DELETE & \kod{/api/appointments/\{id\}} & Randevu iptali (en az 2 saat önce) & 200, 404, 409 \\
+GET & \kod{/api/salon} & Tanıtım sayfası: paketler, ekip, çalışma saatleri & 200 \\
+\midrule
+POST & \kod{/api/admin/login}, \kod{/logout} & Yönetici girişi / çıkışı & 200, 401, 429 \\
+GET & \kod{/api/admin/pending} & Onay bekleyen gelecek randevular & 200, 401 \\
+POST & \kod{/api/admin/appointments/} \kod{\{id\}/status} & Onayla, tamamla, gelmedi, iptal & 200, 409 \\
+POST & \kod{/api/admin/appointments/} \kod{bulk-status} & Toplu onay & 200, 400 \\
+POST & \kod{/api/admin/appointments/} \kod{\{id\}/payment} & Ödeme kaydı & 201, 409 \\
+GET/POST/PUT & \kod{/api/admin/services} & Hizmet listesi, ekleme, güncelleme & 200, 201, 400 \\
+GET/POST/PUT & \kod{/api/admin/staff} & Personel listesi, ekleme, aktiflik, plan, izin & 200, 201, 409 \\
+GET & \kod{/api/admin/reports} & Gelir, prim, stok, popüler hizmetler & 200 \\
+\bottomrule
+\end{tabularx}
+\caption{REST uç noktaları (özet; tam liste \kod{README.md} dosyasındadır).}
+\label{tab:api}
+\end{table}
+
+\subsection{İstek, yanıt ve durum kodları}
+
+Randevu alma isteği ve iki olası yanıtı aşağıda verilmiştir. Başarılı kayıtta sunucu
+\textbf{201 Created}, aynı saat bu arada başkası tarafından alınmışsa \textbf{409 Conflict}
+döner~\cite{rfc9110}. Hata gövdesi her zaman tek bir \kod{hata} alanı taşır; arayüz bu metni
+olduğu gibi gösterir.
+
+\begin{Verbatim}
+POST /api/appointments HTTP/1.1
+Content-Type: application/json
+
+{"ad": "Ayşe", "soyad": "Yılmaz", "telefon": "0555 000 00 00", "kvkk": true,
+ "personel": 1, "hizmetler": [3], "baslangic": "2026-12-09T10:00"}
+\end{Verbatim}
+\begin{Verbatim}
+HTTP/1.1 201 Created
+{"randevu_id": 2157, "baslangic": "2026-12-09T10:00", "bitis": "2026-12-09T10:30",
+ "durum": "bekliyor", "personel": "Selin Aydın", "hizmetler": "Fön",
+ "tutar": 250.0, ...}
+
+HTTP/1.1 409 Conflict
+{"hata": "Bu saat dolu, lütfen başka bir saat seçin."}
+\end{Verbatim}
+
+Veritabanı hataları özel SQLSTATE kodlarıyla (\kod{SL400}, \kod{SL404}, \kod{SL409}) ve
+standart kısıt kodlarıyla (\kod{23P01} dışlama, \kod{23505} tekillik, \kod{23514} CHECK) gelir;
+sunucu bunları tek bir tabloyla 400, 404 ve 409'a eşler. Böylece kural ihlallerinin mesajı ve
+kodu tek bir yerde, veritabanında tanımlanır. Girişsiz yönetici isteği 401, art arda hatalı
+giriş 429 (Too Many Requests) alır.
+
+% ================= 4. ARAYÜZLER =================
+\section{Arayüzler ve Oturum Yönetimi}
+
+\subsection{Müşteri arayüzü}
+
+``Randevu al'' düğmesi dört adımlı bir pencere açar (Şekil~\ref{fig:sihirbaz}). Her adımda
+``İleri'' düğmesi, o adım tamamlanana kadar kilitlidir. Her adım kendi uç noktasını çağırır:
+1.~adım \kod{/api/services}, 2.~adım \kod{/api/staff}, 3.~adım \kod{/api/slots}, onay ise
+\kod{POST /api/appointments}. Seçilen saat bu arada dolmuşsa 409 yanıtı gelir; pencere
+kullanıcıyı saat adımına geri götürür ve güncel boş saatleri yeniden ister.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\linewidth]{gorseller/adim1.jpg}\caption{Hizmet seçimi}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\linewidth]{gorseller/adim3.jpg}\caption{Gün ve saat}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\linewidth]{gorseller/adim4.jpg}\caption{Bilgiler ve KVKK onayı}\end{subfigure}
+\caption{Müşteri randevu sihirbazı (telefon genişliğinde).}
+\label{fig:sihirbaz}
+\end{figure}
+
+Müşteri hesabı yoktur; ``Randevularım'' ekranı telefon numarasıyla çalışır. Sunucu bu numaraya
+ait kişiyi bulur ve sorguyu veritabanında o kişinin kimliğiyle sınırlanmış bir rolle çalıştırır;
+böylece yanlış numara girilse bile başka müşterinin kaydı dönemez.
+
+\subsection{Yönetici arayüzü ve oturum}
+
+Yönetici, kullanıcı adı veya e-posta ile şifre girerek oturum açar (Şekil~\ref{fig:yonetim}).
+Öneride ``basit parola kontrolü'' planlanmıştı; gerçekleştirmede şunlar yapılmıştır:
+
+\begin{itemize}\setlength\itemsep{2pt}
+\item Şifreler veritabanında düz metin değil, scrypt özeti olarak saklanır.
+\item Oturum, imzalı bir çerezle taşınır. Çerez \kod{HttpOnly} (JavaScript okuyamaz),
+      \kod{SameSite=Lax} (başka siteden gelen isteklerle gönderilmez) ve yayında \kod{Secure}
+      (yalnızca HTTPS) işaretlidir~\cite{rfc6265}. ``Beni hatırla'' seçilirse oturum 14 gün sürer.
+\item Aynı IP adresinden 15 dakikada 8 hatalı denemeden sonra giriş geçici olarak 429 ile
+      reddedilir. Hesap var olsun ya da olmasın şifre özeti doğrulaması yapılır; böylece yanıt süresinden
+      geçerli kullanıcı adı çıkarılamaz.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\linewidth]{gorseller/yonetim_giris.jpg}\caption{Giriş}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\linewidth]{gorseller/yonetim_onay.jpg}\caption{Onay bekleyenler}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\linewidth]{gorseller/yonetim_rapor.jpg}\caption{Raporlar}\end{subfigure}
+\caption{Yönetici paneli.}
+\label{fig:yonetim}
+\end{figure}
+
+Panelde gelecekteki bekleyen randevular gün gün listelenir ve tek dokunuşla onaylanır ya da
+reddedilir. Liste açıkken 30 saniyede bir sessizce yenilenir (yoklama/\emph{polling}); bu,
+gerçek zamanlı bildirim altyapısı (WebSocket) kurmadan yeni randevuların görünmesini sağlar.
+
+% ================= 5. ÇAKIŞMA =================
+\section{Çakışma Denetimi}
+
+Öneride ``iki müşteri aynı anda aynı saati seçse bile yalnızca biri randevuyu alabilir'' denmişti.
+Bu denetimin sunucu kodunda ``önce boş mu diye bak, sonra kaydet'' biçiminde yapılması yeterli
+değildir: iki istek aynı anda kontrol adımından geçer, ikisi de boş görür ve ikisi de kaydeder.
+
+Bu yarış durumunu önlemek için kontrol veritabanına bırakılmıştır. Randevu tablosunda personel
+ve zaman aralığı üzerinde bir \emph{dışlama kısıtı} vardır~\cite{pgdocs}. Eşzamanlı iki ekleme
+geldiğinde ikinci işlem, birincinin sonucunu bekler; birinci kaydedilirse ikinci kısıt hatası
+(\kod{23P01}) alır ve sunucu bunu 409'a çevirir. Kontrol tek bir noktada olduğu için istek
+hangi cihazdan ya da hangi sunucu işleminden gelirse gelsin sonuç aynıdır.
+
+% ================= 6. TEST =================
+\section{Test ve Değerlendirme}
+
+\subsection{İşlevsel testler}
+
+Öneride sayılan senaryoların tamamı denenmiştir: randevu alma, listeleme ve iptal; çalışma
+saati dışına, personelin izinli olduğu saate ve dolu saate randevu; eksik alan, hatalı telefon
+ve KVKK onayı olmadan gönderim. Kural testleri veritabanında 45 senaryo olarak otomatikleştirilmiş
+ve tamamı geçmiştir (ayrıntı VTYS raporundadır). Arayüz tarafında her adımın kilidi, 409 sonrası
+saat adımına dönüş ve yönetici onayı tarayıcıda elle denenmiştir.
+
+\subsection{Eşzamanlı çakışma testi}
+
+\kod{testler/eszamanli\_test.py} iki düzeyde çalışır. Veritabanı düzeyinde iki ayrı oturum aynı
+personel ve saate aynı anda randevu ister; biri kabul, diğeri red alır. HTTP düzeyinde 10 istemci
+aynı saate aynı anda \kod{POST /api/appointments} gönderir:
+
+\begin{Verbatim}
+  201: 1 adet, 409: 9 adet, diğer: 0      SONUÇ: GEÇTİ
+\end{Verbatim}
+
+\subsection{Yerel ağ ve internet erişimi}
+
+Sunucu \kod{0.0.0.0} adresini dinlediği için aynı ağdaki her cihaz \kod{http://<bilgisayar-ip>:5050}
+adresinden bağlanabilir. Deneme, iPhone simülatöründeki Safari ile bilgisayarın yerel ağ
+adresi (\kod{192.168.1.40}) üzerinden yapılmış; sayfa ve API istekleri sunucu günlüğünde bu
+adresten gelen 200 yanıtları olarak görülmüştür (Şekil~\ref{fig:ag}). Simülatör aynı bilgisayarda
+çalıştığından bu deneme gerçek bir ikinci cihazın yerini tam tutmaz; ayrı bir telefonla deneme
+için aynı adresin telefonda açılması yeterlidir.
+
+İnternet erişimi ise gerçekten ayrı makineler arasında denenmiştir: sistem uzak bir sanal
+sunucuda çalışırken geliştirme bilgisayarından HTTPS ile kullanılmış ve ölçülmüştür (Tablo~\ref{tab:sure}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.3\textwidth]{gorseller/ag_iphone.png}
+\caption{Yerel ağ adresinden açılan sayfa (iPhone simülatörü, Safari).}
+\label{fig:ag}
+\end{figure}
+
+\subsection{Yanıt süreleri}
+
+Ölçümler \kod{testler/eszamanli\_test.py} ve \kod{testler/yanit\_suresi.py} ile yapılmıştır
+(Tablo~\ref{tab:sure}). Her istek yeni bir TCP bağlantısıyla gönderilmiştir.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}Y r r r@{}}
+\toprule
+\textbf{Ölçüm} & \textbf{Aynı bilgisayar} & \textbf{Yerel ağ adresi} & \textbf{İnternet (HTTPS)} \\
+\midrule
+Hizmet listesi, ortalama & 3,1 ms & 14,0 ms & 393 ms \\
+Boş saatler, ortalama & 6,3 ms & 21,7 ms & 379 ms \\
+Randevu alma (POST), ortalama & 8,8 ms & -- & -- \\
+Boş saatler, 20 eşzamanlı istemci & 34,7 ms & 160,9 ms & 435 ms \\
+Saniyedeki istek (20 istemci) & -- & 117 & 44 \\
+\bottomrule
+\end{tabularx}
+\caption{Ortalama yanıt süreleri. İnternet ölçümünde yazma isteği gönderilmemiştir.}
+\label{tab:sure}
+\end{table}
+
+Yerel ölçümlerde sorgu süresi birkaç milisaniyedir; sürenin çoğu bağlantı kurma ve Python
+tarafındaki işlemdir. Yerel ağ adresiyle yapılan ölçüm, aynı bilgisayarda başka uygulamalar
+açıkken ve Flask'ın geliştirme sunucusuyla alındığından daha yüksektir. İnternette
+süre neredeyse tamamen ağ gecikmesi ve her istekte yeniden yapılan TLS el sıkışmasıdır; tarayıcı
+bağlantıyı yeniden kullandığından gerçek kullanımda sayfa geçişleri bu değerin altında kalır.
+
+% ================= 7. KARŞILAŞTIRMA =================
+\clearpage
+\section{Öneriyle Karşılaştırma}
+
+\begin{longtable}{@{}p{0.36\textwidth} p{0.12\textwidth} p{0.45\textwidth}@{}}
+\toprule
+\textbf{Öneride söz verilen} & \textbf{Durum} & \textbf{Açıklama} \\
+\midrule
+\endhead
+Müşteri: hizmet ve boş saat görme, randevu alma, listeleme, iptal & \tamam & Dört adımlı sihirbaz ve ``Randevularım'' ekranı. \\
+Yönetici: hizmet (ad, süre, fiyat) ve personel tanımlama & \tamam & Hizmet ekleme/düzenleme; personel ekleme ve aktif/pasif yapma. \\
+Yönetici: çalışma saatleri, günlük liste, iptal & \tamam & Haftalık plan, izin girişi, günlük liste; ek olarak onay ekranı ve raporlar. \\
+HTML, CSS, JavaScript arayüz; Flask sunucu & \tamam & Çatı kullanılmadan. \\
+SQLite veritabanı & \fark & PostgreSQL. Dışlama kısıtı ve rol tabanlı güvenlik gerektiği ve iki ders tek veritabanını paylaştığı için. \\
+Altı REST uç noktası, JSON, 201/409/400 & \tamam & 27 uç nokta; 401, 404 ve 429 de kullanılıyor. \\
+Çakışma kontrolü yalnızca sunucuda & \tamam & Veritabanındaki dışlama kısıtıyla; Bölüm~5. \\
+İşlevsel testler & \tamam & 45 otomatik kural testi ve elle arayüz denemeleri. \\
+İki cihazdan eşzamanlı çakışma testi & \kismi & 10 eşzamanlı HTTP istemcisi aynı bilgisayardan; iki fiziksel cihazdan elle deneme yapılmadı. \\
+Yerel ağda telefondan erişim & \kismi & Yerel ağ adresinden simülatörle; ayrı telefonla deneme yapılmadı. İnternet üzerinden ayrı cihazlarla kullanıldı. \\
+Yerel ağda ortalama yanıt süresi & \tamam & Tablo~\ref{tab:sure}. \\
+Basit parola ile yönetici girişi & \fazla & Kullanıcı adı/e-posta + şifre, scrypt özeti, deneme sınırı. \\
+İnternette yayın ve HTTPS (kapsam dışı) & \fazla & \url{https://randevu.velsiasoftware.com}, Let's Encrypt. \\
+SMS/e-posta bildirimi, online ödeme, mobil uygulama (kapsam dışı) & -- & Yapılmadı, kapsam dışında kaldı. \\
+\bottomrule
+\end{longtable}
+
+% ================= 8. SONUÇ =================
+\section{Kurulum ve Çalıştırma}
+Teslim edilen klasör Windows, macOS ve Linux'ta aynı adımlarla çalışır; \kod{psql} gerekmez.
+Gerekenler PostgreSQL 15 veya üstü (17 önerilir) ve Python 3.11 veya üstüdür.
+
+\begin{enumerate}
+  \item Windows'ta \kod{baslat.bat} dosyasına çift tıklanır. Betik Python paketlerini kurar,
+        ilk açılışta PostgreSQL port ve parolasını sorup \kod{salon} veritabanını oluşturur,
+        şemayı ve örnek veriyi yükler, ardından sunucuyu başlatır.
+  \item Elle çalıştırmak için (Visual Studio Code terminali dahil):\\
+        \kod{python -m pip install -r requirements.txt}\\
+        \kod{python kur.py} \quad (bir kez; bağlantı bilgisi \kod{ayar.json} dosyasına yazılır)\\
+        \kod{python web/app.py} \quad (\kod{http://localhost:5050})
+  \item Yönetici paneli \kod{/yonetim}: kullanıcı \kod{yonetici}, şifre \kod{salon123}.
+  \item Testler: \kod{python testler/kural\_testleri.py} (45 kural testi),
+        \kod{python testler/eszamanli\_test.py}, \kod{python testler/performans.py}.
+\end{enumerate}
+
+Bu adımlar parola korumalı, sıfırdan kurulmuş bir PostgreSQL 17 ve temiz bir Python ortamında
+denenmiştir: kurulum hatasız tamamlanmış, 45/45 kural testi geçmiş, eşzamanlı testte 1 istek kabul
+edilip 9'u reddedilmiştir.
+
+\section{Sonuç}
+
+Müşterinin tarayıcıdan dört adımda randevu aldığı, yöneticinin bekleyen randevuları tek
+ekrandan onayladığı ve aynı saate iki randevu verilemeyen çalışır bir sistem elde edilmiştir.
+Çakışma denetiminin veritabanında tek noktada yapılması, eşzamanlı isteklerde de doğru sonuç
+vermiş; istemci ile sunucu arasındaki sözleşme yalnızca JSON gövdeler ve standart durum
+kodlarından oluştuğu için arayüz ve sunucu birbirinden bağımsız değiştirilebilmiştir.
+
+İleriki çalışma olarak randevu onaylandığında SMS veya e-posta bildirimi, yönetici paneline
+yoklama yerine WebSocket ile anlık güncelleme ve gerçek bir telefonla yerel ağ ve çakışma
+denemelerinin tekrarlanması önerilmektedir.
+
+% ================= KAYNAKÇA =================
+\renewcommand{\refname}{Kaynakça}
+\begin{thebibliography}{9}
+\small
+\setlength{\itemsep}{1pt}
+\bibitem{kurose}
+J.~F. Kurose ve K.~W. Ross, \emph{Computer Networking: A Top-Down Approach}, Global Edition,
+8.~baskı. Pearson, 2021. Bölüm 2: uygulama katmanı.
+
+\bibitem{rfc9110}
+R.~Fielding, M.~Nottingham ve J.~Reschke (Ed.), ``HTTP Semantics'', RFC 9110, Haziran 2022.
+\url{https://www.rfc-editor.org/rfc/rfc9110}
+
+\bibitem{rfc6265}
+A.~Barth, ``HTTP State Management Mechanism'', RFC 6265, Nisan 2011.
+\url{https://www.rfc-editor.org/rfc/rfc6265}
+
+\bibitem{pgdocs}
+The PostgreSQL Global Development Group, \emph{PostgreSQL Documentation: Exclusion Constraints}.
+\url{https://www.postgresql.org/docs/current/} (Erişim: 06.12.2026).
+
+\bibitem{flask}
+Pallets Projects, \emph{Flask Documentation}. \url{https://flask.palletsprojects.com/} (Erişim: 06.12.2026).
+\end{thebibliography}
+
+\end{document}

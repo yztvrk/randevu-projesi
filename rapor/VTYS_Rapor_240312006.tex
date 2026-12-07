@@ -1,0 +1,597 @@
+% ============================================================
+%  Proje Raporu - Öztürk Bağcı (240312006)
+%  Veritabanı Yönetim Sistemleri
+%  Derleme: tectonic VTYS_Rapor_240312006.tex  (ya da XeLaTeX)
+% ============================================================
+\input{ortak.tex}
+
+\begin{document}
+
+% ================= KAPAK / ÖZET =================
+\begin{center}
+\vspace*{1.2cm}
+{\LARGE Güzellik Salonları için\\[2pt] Veritabanı Tabanlı Randevu Sistemi\par}
+\vspace{4pt}
+{\large Seans Paketi, Stok ve Personel Takibiyle Bütünleşik Tasarım\par}
+\vspace{1.1cm}
+{\large Öztürk Bağcı\par}
+\vspace{2pt}
+Öğrenci No: 240312006\\
+Yazılım Mühendisliği, 3. Sınıf
+\vspace{0.7cm}
+
+{\large Aralık 2026\par}
+\vspace{1.1cm}
+
+\textbf{Veritabanı Yönetim Sistemleri}\\
+Proje Raporu
+\vspace{0.7cm}
+
+\textbf{Özet}
+\end{center}
+
+\begin{quote}
+\small
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+\indent Bu projede bir güzellik salonunun randevu, müşteri, personel, hizmet, paket, stok,
+ödeme ve prim bilgilerini tek bir ilişkisel veritabanında tutan bir sistem PostgreSQL 17 ile
+gerçekleştirilmiştir. Kavramsal model EER ile kurulmuş, 19 tabloluk ilişkisel şemaya
+dönüştürülmüş ve tüm tabloların Boyce\textendash{}Codd normal formunda (dolayısıyla 3NF'de)
+olduğu fonksiyonel bağımlılıklarla gösterilmiştir.
+
+Öneride belirlenen beş iş kuralının tamamı uygulama koduna değil veritabanına yazılmıştır:
+çakışan randevu bir dışlama kısıtıyla, diğerleri CHECK kısıtları, tetikleyiciler ve saklı
+yordamlarla engellenir. Tamamlanan bir randevu tek işlemde seansı düşer, ürünü stoktan çıkarır,
+personel primini yazar ve sadakat puanı ekler. Üç veritabanı rolü ve satır düzeyi güvenlik
+politikaları, örneğin müşterinin yalnızca kendi randevularını görmesini sağlar. Veritabanı
+200 müşteri, 8 personel, 30 hizmet ve 2.032 randevuluk örnek veriyle doldurulmuş; 45 olumlu
+ve olumsuz senaryonun tamamı geçmiş, iki oturumdan eşzamanlı randevu denemesinde yalnızca biri
+kabul edilmiştir.
+\end{quote}
+
+\vspace{0.3cm}
+\textbf{Anahtar kelimeler:} İlişkisel veritabanı, EER modeli, PostgreSQL, dışlama kısıtı,
+tetikleyici, saklı yordam, satır düzeyi güvenlik.
+
+\textbf{Dosyalar:} \kod{db/01\_sema.sql} (tablolar ve kısıtlar), \kod{02\_kurallar.sql}
+(tetikleyiciler ve yordamlar), \kod{03\_gorunumler.sql}, \kod{04\_guvenlik.sql},
+\kod{05\_ornek\_veri.sql}, \kod{06\_testler.sql}, \kod{07\_performans.sql},
+\kod{08\_yonetici.sql}, \kod{09\_personel\_ekle.sql}. Güncel EER diyagramı ayrı dosya olarak
+da teslim edilmiştir (\kod{eer.pdf}).
+
+\newpage
+\tableofcontents
+\newpage
+
+% ================= 1. GİRİŞ =================
+\section{Giriş}
+
+Güzellik salonlarında çift randevu, unutulan iptaller, takip edilemeyen paket seansları ve
+habersiz biten ürün stokları, verinin tek ve tutarlı bir kaynakta tutulmamasından doğar. Öneri
+belgesinde bu verilerin ilişkisel model~\cite{codd1970} üzerinde toplanması ve iş kurallarının
+doğrudan veritabanına yerleştirilmesi hedeflenmişti; böylece veri hangi yoldan girilirse girilsin
+tutarlılığı veritabanı koruyacaktı.
+
+Bu hedef korunmuştur: aynı veritabanını kullanan web uygulaması (Veri Haberleşmesi dersinin
+konusu) hiçbir kuralı kendisi denetlemez, yalnızca saklı yordamları çağırır. Raporda her kural
+için doğrudan \kod{psql} ile çalıştırılan testler sunulmuştur; web arayüzü yalnızca gösterim
+kolaylığı olarak anılmıştır.
+
+% ================= 2. KULLANICILAR =================
+\section{Kullanıcılar ve Kullanım Senaryoları}
+
+Öneride üç rol tanımlanmıştı. Her rol PostgreSQL'de ayrı bir veritabanı rolüdür
+(\kod{salon\_musteri}, \kod{salon\_personel}, \kod{salon\_yonetici}). Kullanım senaryolarının
+veritabanındaki karşılıkları Tablo~\ref{tab:senaryo}'da verilmiştir.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+\textbf{Rol} & \textbf{Senaryo} & \textbf{Veritabanındaki karşılığı} \\
+\midrule
+Müşteri & Boş saatleri sorgula & \kod{bos\_saatler(personel, tarih, süre)} \\
+Müşteri & Randevu al / iptal et & \kod{randevu\_al(...)}, \kod{randevu\_iptal(randevu, müşteri)} \\
+Müşteri & Paket satın al & \kod{paket\_sat(müşteri, paket, yöntem)} \\
+Müşteri & Hizmeti değerlendir & \kod{degerlendirme} tablosuna INSERT + \kod{degerlendirme\_kontrol} tetikleyicisi \\
+Personel & Randevuyu tamamla & \kod{randevu.durum} güncellemesi (yalnızca kendi randevusu, RLS) + \kod{randevu\_tamamlandi} \\
+Personel & Çalışma planı ve izin gir & \kod{calisma\_plani}, \kod{izin} tabloları (bkz. Bölüm~8) \\
+Yönetici & Hizmet, ürün, personel yönet & Tablolara doğrudan yazma; \kod{personel\_ekle(...)} \\
+Yönetici & Ödeme kaydet & \kod{odeme\_al(randevu, yöntem)}, \kod{paket\_sat(...)} \\
+Yönetici & Gelir, prim, stok raporu & \kod{v\_aylik\_gelir}, \kod{v\_personel\_prim}, \kod{v\_kritik\_stok}, \kod{v\_populer\_hizmet} \\
+\bottomrule
+\end{tabularx}
+\caption{Kullanım senaryoları ve veritabanı nesneleri.}
+\label{tab:senaryo}
+\end{table}
+
+% ================= 3. TASARIM =================
+\section{Veritabanı Tasarımı}
+
+\subsection{EER modeli ve taslaktan farklar}
+
+Öneriyle teslim edilen EER diyagramı taslaktı; gerçekleştirme sırasında güncellenen sürümü
+Şekil~\ref{fig:eer}'te verilmiştir. Temel yapı korunmuştur: \textsc{Kişi} süper sınıfı
+\textsc{Müşteri} ve \textsc{Personel} alt sınıflarına \emph{örtüşen} ve tam katılımlı biçimde
+özelleştirilir; \textsc{Çalışma Planı} ve \textsc{Değerlendirme} zayıf varlıklardır~\cite{chen1976,elmasri}.
+Taslaktan farklar Tablo~\ref{tab:eerfark}'de gerekçeleriyle listelenmiştir.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.3\textwidth} Y@{}}
+\toprule
+\textbf{Değişiklik} & \textbf{Gerekçe} \\
+\midrule
+\textsc{İçerir}.personel\_payi yerine ayrı \textsc{Prim} varlığı & Prim randevu tamamlanınca bir kez hesaplanıp saklanan muhasebe kaydıdır; ay sonu raporu ve personelin yalnızca kendi primini görmesi (RLS) için ayrı tablo gerekir. \\
+Yeni \textsc{Stok\_Hareket} varlığı & Stok miktarı tek sayı olarak tutulursa neden düştüğü izlenemez; her tüketim hangi randevudan geldiğiyle kaydedilir. \\
+\textsc{Ödeme} pakete de bağlanabilir & Paket satışı da bir ödemedir. Ödeme ya randevuya ya pakete bağlıdır; ikisi birden ya da hiçbiri olamaz (CHECK). \\
+Randevu.bitis türetilmiş değil, saklanıyor & Dışlama kısıtı zaman aralığını tablo satırında ister. Bitiş, randevu alınırken hizmet sürelerinden yordamla hesaplanır ve sonradan hizmet süresi değişse bile o randevunun gerçek bitişi olarak kalır. \\
+dogum\_tarihi Müşteri'den Kişi'ye & Personelin de doğum tarihi olabilir; ortak nitelik süper sınıfa aittir. Yaş türetilmiş olarak \kod{v\_musteri} görünümündedir. \\
+Paket.gecerlilik\_gun ve Müşteri\_Paketi.son\_gecerlilik kaldırıldı & Kapsam daraltıldı; süresiz paket varsayıldı. \\
+İzin aralıkları kendi arasında çakışamaz & İzin tablosuna da dışlama kısıtı eklendi. \\
+\textsc{Yönetici\_Hesap} (alandan bağımsız) & Web paneline giriş için. Salon verisiyle ilişkisi yoktur, salon rollerine kapalıdır. \\
+\bottomrule
+\end{tabularx}
+\caption{Taslak EER'e göre değişiklikler.}
+\label{tab:eerfark}
+\end{table}
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.93\textheight,keepaspectratio]{gorseller/eer.pdf}
+\caption{Uygulanan EER diyagramı (okunabilir hâli \kod{eer.pdf} dosyasındadır).}
+\label{fig:eer}
+\end{figure}
+\end{landscape}
+
+\subsection{İlişkisel şemaya eşleme}
+
+Elmasri ve Navathe'nin eşleme adımları uygulanmıştır~\cite{elmasri}: her güçlü varlık bir tablo;
+alt sınıflar süper sınıfın anahtarını hem birincil hem yabancı anahtar olarak alan tablolar
+(\kod{musteri}, \kod{personel}); zayıf varlıklar sahibin anahtarını içeren bileşik anahtarlı
+tablolar (\kod{calisma\_plani(personel\_id, gun)}, \kod{degerlendirme(randevu\_id)}); M:N
+ilişkiler ara tablolar (\kod{personel\_hizmet}, \kod{randevu\_hizmet}, \kod{hizmet\_urun});
+1:N ilişkiler N tarafında yabancı anahtar. Ortaya çıkan 19 tablo:
+
+\begin{Verbatim}[fontsize=\footnotesize]
+kisi(kisi_id, ad, soyad, telefon UQ, eposta UQ, dogum_tarihi)
+musteri(kisi_id→kisi, sadakat_puani, kvkk_onay, kayit_tarihi)
+personel(kisi_id→kisi, uzmanlik, prim_orani, ise_giris, aktif)
+kategori(kategori_id, ad UQ)
+hizmet(hizmet_id, kategori_id→, ad UQ, sure_dk, fiyat, aktif)
+personel_hizmet(personel_id→, hizmet_id→)
+calisma_plani(personel_id→, gun, baslangic, bitis)
+izin(izin_id, personel_id→, baslangic, bitis, aciklama)
+urun(urun_id, ad UQ, birim, stok, kritik_seviye)
+hizmet_urun(hizmet_id→, urun_id→, miktar)
+paket(paket_id, ad UQ, hizmet_id→, seans_sayisi, fiyat)
+musteri_paket(musteri_paket_id, musteri_id→, paket_id→, alis_tarihi, kalan_seans)
+randevu(randevu_id, musteri_id→, personel_id→, baslangic, bitis, durum,
+        musteri_paket_id→, olusturma)
+randevu_hizmet(randevu_id→, hizmet_id→, fiyat)
+odeme(odeme_id, randevu_id→, musteri_paket_id→, tutar, yontem, tarih)
+degerlendirme(randevu_id→, puan, yorum, tarih)
+prim(prim_id, personel_id→, randevu_id→ UQ, tutar, tarih)
+stok_hareket(hareket_id, urun_id→, randevu_id→, miktar, tarih)
+yonetici_hesap(hesap_id, kullanici_adi UQ, eposta UQ, ad, parola_ozeti, aktif,
+               olusturma, son_giris)
+\end{Verbatim}
+
+\subsection{Fonksiyonel bağımlılıklar ve normalleştirme}
+
+Her tablo için önemsiz olmayan fonksiyonel bağımlılıklar Tablo~\ref{tab:fb}'de verilmiştir.
+Tüm bağımlılıkların sol tarafı ilgili tablonun bir aday anahtarıdır; bu nedenle her tablo
+BCNF'dedir ve dolayısıyla 3NF şartını da sağlar~\cite{silberschatz}.
+
+\begin{longtable}{@{}p{0.2\textwidth} p{0.74\textwidth}@{}}
+\toprule
+\textbf{Tablo} & \textbf{Fonksiyonel bağımlılıklar (aday anahtarlar kalın)} \\
+\midrule
+\endhead
+kisi & \textbf{kisi\_id} → ad, soyad, telefon, eposta, dogum\_tarihi;\; \textbf{telefon} → kisi\_id;\; \textbf{eposta} → kisi\_id \\
+musteri & \textbf{kisi\_id} → sadakat\_puani, kvkk\_onay, kayit\_tarihi \\
+personel & \textbf{kisi\_id} → uzmanlik, prim\_orani, ise\_giris, aktif \\
+kategori & \textbf{kategori\_id} → ad;\; \textbf{ad} → kategori\_id \\
+hizmet & \textbf{hizmet\_id} → kategori\_id, ad, sure\_dk, fiyat, aktif;\; \textbf{ad} → hizmet\_id. Kategori adı burada tutulmaz; tutulsaydı hizmet\_id → kategori\_id → kategori\_adi geçişli bağımlılığı 3NF'i bozardı. \\
+personel\_hizmet & Tüm nitelikler anahtar; önemsiz olmayan bağımlılık yok. \\
+calisma\_plani & \textbf{(personel\_id, gun)} → baslangic, bitis \\
+izin & \textbf{izin\_id} → personel\_id, baslangic, bitis, aciklama \\
+urun & \textbf{urun\_id} → ad, birim, stok, kritik\_seviye;\; \textbf{ad} → urun\_id \\
+hizmet\_urun & \textbf{(hizmet\_id, urun\_id)} → miktar \\
+paket & \textbf{paket\_id} → ad, hizmet\_id, seans\_sayisi, fiyat;\; \textbf{ad} → paket\_id \\
+musteri\_paket & \textbf{musteri\_paket\_id} → musteri\_id, paket\_id, alis\_tarihi, kalan\_seans \\
+randevu & \textbf{randevu\_id} → musteri\_id, personel\_id, baslangic, bitis, durum, musteri\_paket\_id, olusturma \\
+randevu\_hizmet & \textbf{(randevu\_id, hizmet\_id)} → fiyat. Fiyat, o randevudaki \emph{uygulanan} fiyattır; hizmetin bugünkü fiyatından türetilemez (fiyat değişebilir, paketli hizmette 0 olur). \\
+odeme & \textbf{odeme\_id} → randevu\_id, musteri\_paket\_id, tutar, yontem, tarih \\
+degerlendirme & \textbf{randevu\_id} → puan, yorum, tarih \\
+prim & \textbf{prim\_id} → personel\_id, randevu\_id, tutar, tarih;\; \textbf{randevu\_id} → prim\_id (her randevuya tek prim) \\
+stok\_hareket & \textbf{hareket\_id} → urun\_id, randevu\_id, miktar, tarih \\
+yonetici\_hesap & \textbf{hesap\_id} → diğer tüm nitelikler;\; \textbf{kullanici\_adi} → hesap\_id;\; \textbf{eposta} → hesap\_id \\
+\bottomrule
+\caption{Fonksiyonel bağımlılıklar.}
+\label{tab:fb}
+\end{longtable}
+
+\textbf{Bilinçli olarak saklanan türetilebilir değerler.} Normal form tablo içi bağımlılıklarla
+ilgilidir; tablolar arası bazı tekrarlar ise bilerek bırakılmıştır ve her biri tek bir
+tetikleyici ya da yordam tarafından yazıldığı için tutarsızlaşamaz:
+(a) \kod{randevu.bitis}, dışlama kısıtı için (Tablo~\ref{tab:eerfark});
+(b) \kod{prim.personel\_id}, randevunun personelinden türetilebilir, ancak tamamlanan randevu
+tetikleyiciyle değiştirilemez olduğundan değer sabittir ve prim raporu ile RLS politikası
+birleştirme yapmadan çalışır;
+(c) \kod{urun.stok}, \kod{stok\_hareket} toplamından türetilebilir; \kod{CHECK (stok >= 0)}
+kısıtının satır üzerinde çalışabilmesi ve kritik stok raporunun hızlı olması için anlık bakiye
+olarak tutulur, hareket tablosu ise denetim kaydıdır.
+
+% ================= 4. SQL =================
+\section{SQL ile Gerçekleştirme}
+
+\subsection{Veri tanımlama ve kısıtlar}
+
+Tüm tablolar birincil ve yabancı anahtar, NOT NULL, UNIQUE ve CHECK kısıtlarıyla tanımlanmıştır.
+Örnekler: telefon \kod{'\textasciicircum 0[0-9]\{10\}\$'} biçiminde olmalı; hizmet süresi 15'in
+katı ve en çok 240 dakika; prim oranı 0 ile 0,5 arası; puan 1--5; randevu aynı gün içinde
+başlayıp bitmeli; ödeme yöntemi \{nakit, kart, havale\}. Durum değerleri için
+\kod{randevu\_durumu} adlı bir ENUM türü tanımlanmıştır.
+
+\subsection{İş kuralları}
+
+Öneride sayılan beş kuralın gerçekleştirme biçimi Tablo~\ref{tab:kural}'de verilmiştir.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.33\textwidth} Y@{}}
+\toprule
+\textbf{Kural} & \textbf{Mekanizma} \\
+\midrule
+(i) Aynı personele zaman aralığı çakışan iki aktif randevu verilemez &
+\kod{EXCLUDE USING gist (personel\_id WITH =, tsrange(baslangic, bitis) WITH \&\&) WHERE (durum IN ('bekliyor','onaylandi','tamamlandi'))}. İptal ve ``gelmedi'' randevular saati boşaltır. \kod{btree\_gist} eklentisi gerekir~\cite{pgdocs}. \\
+(ii) Randevu çalışma saatleri içinde ve izin dışında olmalı &
+\kod{randevu\_zaman\_kontrol} tetikleyicisi (BEFORE INSERT/UPDATE): personel aktif mi, o gün çalışıyor mu, saat plan içinde mi, bir izinle kesişiyor mu. \\
+(iii) Personel yalnızca ``yapabilir'' hizmete seçilebilir &
+\kod{randevu\_hizmet\_kontrol} tetikleyicisi: \kod{personel\_hizmet} tablosunda karşılığı olmayan satır reddedilir. \\
+(iv) Paketli randevuda kalan seans sıfırın altına düşemez &
+\kod{CHECK (kalan\_seans >= 0)}; ayrıca \kod{randevu\_al} yordamı, henüz tamamlanmamış paketli randevuları da sayarak ``boş seans'' hesaplar ve paket satırını \kod{FOR UPDATE} ile kilitler. \\
+(v) İptal edilen randevu tekrar tamamlanamaz &
+\kod{randevu\_durum\_gecis} tetikleyicisi yalnızca Şekil~\ref{fig:durum}'deki geçişlere izin verir; \kod{randevu\_kapali\_degismez} kapanmış randevunun saatini ve kişilerini kilitler. \\
+\bottomrule
+\end{tabularx}
+\caption{İş kurallarının veritabanındaki karşılıkları.}
+\label{tab:kural}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw, rounded corners=6pt, minimum width=2.1cm, minimum height=0.7cm, font=\footnotesize, fill=orange!8},
+  >={Stealth[length=2mm]}, node distance=2.2cm
+]
+\node[st] (b) {Bekliyor};
+\node[st, right=of b] (o) {Onaylandı};
+\node[st, right=of o] (t) {Tamamlandı};
+\node[st, below=0.6cm of o] (i) {İptal};
+\node[st, right=of i] (g) {Gelmedi};
+\draw[->] (b) -- (o);
+\draw[->] (o) -- node[above=1pt,font=\scriptsize]{tetikleyici} (t);
+\draw[->] (b) |- (i);
+\draw[->] (o) -- (i);
+\draw[->] (o.south east) -- (g.north west);
+\fill (-1.6,0) circle (2.5pt); \draw[->] (-1.6,0) -- (b);
+\end{tikzpicture}
+\caption{Randevu durum diyagramı. ``Tamamlandı'' ve ``Gelmedi'' yalnızca randevu saati geçtikten sonra seçilebilir.}
+\label{fig:durum}
+\end{figure}
+
+\textbf{Tamamlanma tetikleyicisi.} \kod{randevu\_tamamlandi}, durum ``tamamlandı'' olduğunda
+aynı işlem içinde: (1) kullanılacak ürünlerin stoğu yetmiyorsa anlaşılır mesajla durur;
+(2) ürünleri stoktan düşer ve her biri için \kod{stok\_hareket} kaydı yazar; (3) paketli
+randevuysa seansı düşer; (4) hizmet değeri üzerinden personel primini yazar; (5) her 10 TL için
+1 sadakat puanı ekler. Personel rolünün stok ve prim tablolarına yazma yetkisi olmadığından bu
+fonksiyon \kod{SECURITY DEFINER} olarak tanımlanmıştır; personel yalnızca durum sütununu
+güncelleyebilir, gerisini tetikleyici yapar.
+
+\subsection{Saklı yordamlar}
+
+Her yordam tek bir işlemde çalışır; içinde hata olursa yaptığı her şey geri alınır.
+\kod{musteri\_bul\_veya\_ekle} (KVKK onayı yoksa reddeder), \kod{randevu\_al} (bitişi hizmet
+sürelerinden hesaplar, 15 dakikalık dilim ve geçmiş saat kontrolü yapar, paketi doğrular),
+\kod{randevu\_durum}, \kod{randevu\_iptal} (müşteri yalnızca kendi randevusunu ve en az 2 saat
+önceden iptal edebilir), \kod{paket\_sat}, \kod{odeme\_al} (yalnızca tamamlanan randevunun kalan
+tutarı), \kod{bos\_saatler} (planı 15 dakikalık dilimlere bölüp randevu ve izinlerle kesişenleri
+eler) ve \kod{personel\_ekle}. Hatalar özel SQLSTATE kodlarıyla (\kod{SL400}, \kod{SL404},
+\kod{SL409}) fırlatılır; uygulama bunları doğrudan HTTP durum kodlarına çevirir.
+
+\kod{personel\_ekle} örtüşen özelleştirmeyi doğrudan gösterir: verilen telefonla kayıtlı bir
+müşteri varsa yeni kişi açılmaz, mevcut \textsc{Kişi} kaydı \textsc{Personel} alt sınıfına da
+eklenir.
+
+\subsection{Görünümler ve raporlar}
+
+Raporlar sekiz görünümle hazırlanmıştır. Görünümler \kod{security\_invoker} seçeneğiyle
+tanımlanmıştır; yani sorgulayan rolün yetkileri ve satır politikalarıyla çalışırlar.
+
+\begin{itemize}\setlength\itemsep{1pt}
+\item \kod{v\_randevu\_detay}, \kod{v\_gunluk\_randevu}: müşteri, personel, hizmetler ve tutarla birleştirilmiş randevu listesi.
+\item \kod{v\_aylik\_gelir}: aylık gelir ve \kod{lag() OVER} ile önceki aya göre değişim yüzdesi.
+\item \kod{v\_personel\_prim}: ay bazında prim toplamı, tamamlanan randevu, ortalama puan ve \kod{rank() OVER (PARTITION BY ay)} ile sıra.
+\item \kod{v\_populer\_hizmet}: genel ve kategori içi sıra (iki ayrı pencere).
+\item \kod{v\_kritik\_stok}: kritik seviyenin altındaki ürünler ve son 30 günlük tüketime göre ``kaç gün yeter''.
+\item \kod{v\_musteri} (yaş türetilir), \kod{v\_musteri\_paket} (kalan seans).
+\end{itemize}
+
+\subsection{İndeksler}
+
+Dışlama kısıtı kendi GiST indeksini oluşturur ve personelin dolu saatleri sorgusunda kullanılır.
+Ayrıca \kod{randevu(baslangic)}, \kod{randevu(musteri\_id)}, \kod{randevu\_hizmet(hizmet\_id)} ve
+\kod{odeme(tarih)} üzerinde B-ağacı indeksleri vardır.
+
+% ================= 5. EŞZAMANLILIK =================
+\section{Eşzamanlılık ve Yalıtım Düzeyi}
+
+Öneride ``eşzamanlı randevu isteklerinde uygun yalıtım düzeyi seçilecektir'' denmişti~\cite{berenson1995}.
+Varsayılan \textbf{READ COMMITTED} düzeyi seçilmiş, kuralların eşzamanlı doğruluğu yalıtım
+düzeyine değil, kısıt ve satır kilitlerine dayandırılmıştır:
+
+\begin{itemize}\setlength\itemsep{2pt}
+\item \textbf{Kural (i):} Dışlama kısıtı indeks üzerinden denetlenir. İki işlem aynı aralığa
+aynı anda eklerse ikincisi birincinin bitmesini bekler; birinci onaylanırsa ikinci \kod{23P01}
+hatası alır. Bu davranış her yalıtım düzeyinde aynıdır. ``Önce boş mu bak, sonra ekle'' yaklaşımı
+READ COMMITTED'da iki işlemin de boş görmesine yol açardı; kısıt bu yarışı tamamen kapatır.
+Tam aynı anda gelen iki ekleme, kısıt denetiminde birbirini bekleyebilir; PostgreSQL bu
+çıkmazı fark edip işlemlerden birini \kod{40P01} (deadlock) hatasıyla durdurur. Testlerde bu
+durum da gözlendiği için \kod{randevu\_al} her iki hatayı yakalar ve ikisini de ``Bu saat dolu''
+olarak döndürür.
+\item \textbf{Kural (iv):} Aynı paketle eşzamanlı iki randevu, son seansı iki kez kullanabilirdi
+(\emph{yazma çarpıklığı}). \kod{randevu\_al}, paket satırını \kod{SELECT ... FOR UPDATE} ile
+kilitleyerek bu işlemleri sıraya sokar.
+\item \textbf{Kural (v) ve iptal:} Durum değişikliği satırı güncellediği için satır kilidi alır;
+\kod{randevu\_iptal} de randevuyu \kod{FOR UPDATE} ile okur. Aynı randevuyu aynı anda tamamlayıp
+iptal etmeye çalışan ikinci işlem, birincinin yeni durumunu görür ve geçiş kuralına takılır.
+\end{itemize}
+
+\textbf{Neden SERIALIZABLE değil?} SERIALIZABLE düzeyi aynı güvenceyi verirdi, ancak çakışma
+durumunda \kod{40001} hatasıyla işlemi iptal eder ve uygulamanın yeniden deneme yapmasını
+gerektirir. Yoğun saatlerde aynı personelin takvimine gelen isteklerde gereksiz iptallere yol
+açar. Kısıt ve hedefli satır kilitleri yalnızca gerçekten çakışan işlemleri bekletir.
+
+\textbf{Bilinen sınır:} Yönetici bir personele izin eklerken o aralıkta mevcut randevular
+otomatik iptal edilmez; kural (ii) yeni randevularda uygulanır. Bu bilinçli bir iş kararıdır:
+mevcut randevunun ne olacağına (başka personele aktarma, müşteriyi arama) salon karar verir.
+
+% ================= 6. GÜVENLİK =================
+\section{Güvenlik ve Kişisel Veri}
+
+Üç rolün yetkileri Tablo~\ref{tab:rol}'de özetlenmiştir. Satır düzeyi güvenlik (RLS)
+\kod{randevu}, \kod{kisi}, \kod{musteri\_paket}, \kod{degerlendirme} ve \kod{prim} tablolarında
+açıktır. Oturumdaki kişinin kimliği işlem başında \kod{set\_config('salon.kisi\_id', ...)} ile
+verilir ve politikalar \kod{oturum\_kisi()} fonksiyonuyla bu değeri okur.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+\textbf{Rol} & \textbf{Yetki ve politika} \\
+\midrule
+\kod{salon\_musteri} & Hizmet, personel, plan, paket gibi genel tabloları okur. Randevu, paket ve değerlendirmelerden yalnızca kendisininkini görür; kişi tablosunda yalnızca kendisini ve personeli görür (başka müşterinin telefonu görünmez). Değerlendirme ekleyebilir. Ödeme tablosuna erişemez. \\
+\kod{salon\_personel} & Yalnızca kendi randevularını ve o randevulardaki müşterileri görür; yalnızca kendi primini görür. Randevuda yalnızca \kod{durum} sütununu güncelleyebilir. \\
+\kod{salon\_yonetici} & Tüm salon tablolarında okuma/yazma; politikalar tüm satırları açar. \\
+\bottomrule
+\end{tabularx}
+\caption{Roller ve satır düzeyi güvenlik.}
+\label{tab:rol}
+\end{table}
+
+KVKK ilkeleri gereği~\cite{kvkk}: müşteri, kişisel veri onayı vermeden kaydedilemez (yordam
+reddeder, \kod{kvkk\_onay} sütununda tutulur); kişisel veriler yalnızca gerekli rollere açıktır;
+testlerde yalnızca üretilmiş örnek veri kullanılmıştır. Yönetici hesaplarının şifreleri scrypt
+özeti olarak \kod{yonetici\_hesap} tablosunda tutulur ve bu tabloya hiçbir salon rolünün
+yetkisi yoktur; yönetici rolüyle yapılan okuma denemesi ``erişim engellendi'' hatası verir.
+
+% ================= 7. TEST =================
+\section{Test ve Değerlendirme}
+
+\subsection{Örnek veri}
+
+\kod{05\_ornek\_veri.sql}, öneride planlanan büyüklükte, bugünün tarihine göre geçmiş ve gelecek
+randevuları olan bir veri seti üretir: 200 müşteri, 8 personel, 30 hizmet, 6 kategori, 14 ürün,
+40 satılmış paket, 2.032 randevu ve 637 değerlendirme. Geçmiş randevular tamamlanma tetikleyicisi
+üzerinden kapatıldığı için stok hareketleri, primler ve sadakat puanları da tutarlı biçimde oluşur.
+
+\subsection{Kural testleri}
+
+\kod{06\_testler.sql}, her kural için olumlu ve olumsuz senaryoları tek bir işlem içinde
+çalıştırır ve sonunda geri alır; veri değişmez. Olumsuz senaryolarda yalnızca ``hata verdi mi''
+değil, \emph{beklenen} SQLSTATE koduyla hata verip vermediği denetlenir. Sonuç: \textbf{45 / 45
+test geçti} (Tablo~\ref{tab:test}).
+
+\begin{longtable}{@{}r p{0.2\textwidth} p{0.7\textwidth}@{}}
+\toprule
+\textbf{\#} & \textbf{Kural} & \textbf{Senaryo} \\
+\midrule
+\endhead
+1 & (i) Çakışma & Boş saate randevu alınır \\
+2 & (i) Çakışma & Aynı saate ikinci randevu reddedilir \\
+3 & (i) Çakışma & Kısmen çakışan (10:30) randevu reddedilir \\
+4 & (i) Çakışma & Bitişe bitişik (10:45) randevu kabul edilir \\
+5 & (i) Çakışma & Yordamı atlayan doğrudan INSERT de dışlama kısıtına takılır \\
+6 & (i) Çakışma & İptal edilen randevunun saati yeniden alınabilir \\
+7 & (ii) Çalışma saati & Mesai başlamadan (08:00) randevu reddedilir \\
+8 & (ii) Çalışma saati & Mesai bitişini aşan (18:30, 45 dk) randevu reddedilir \\
+9 & (ii) Çalışma saati & Personelin çalışmadığı güne (Pazar) randevu reddedilir \\
+10 & (ii) Çalışma saati & Mesainin son dilimine (18:15, 45 dk) randevu kabul edilir \\
+11 & (ii) İzin & İzin aralığına randevu reddedilir \\
+12 & (ii) İzin & Boş saatler listesi izin saatlerini içermez \\
+13 & (iii) Yapabilir & Kuaföre manikür randevusu reddedilir \\
+14 & (iii) Yapabilir & Manikürcüye manikür randevusu kabul edilir \\
+15 & (iv) Paket & Paket satışı kalan seansı ve ödemeyi oluşturur \\
+16 & (iv) Paket & Seansı kalan paketle randevu alınır (hizmet ücreti 0) \\
+17 & (iv) Paket & Tek seans zaten ayrılmışken ikinci paketli randevu reddedilir \\
+18 & (iv) Paket & Başka müşterinin paketi kullanılamaz \\
+19 & (iv) Paket & Kalan seans sıfırın altına düşürülemez (CHECK) \\
+20 & (v) Durum & Bekleyen randevu doğrudan "tamamlandı" yapılamaz \\
+21 & Tamamlanma & Kullanılan ürün stoktan düşer \\
+22 & Tamamlanma & Personel primi yazılır \\
+23 & Tamamlanma & Müşteriye sadakat puanı eklenir \\
+24 & Tamamlanma & Ödeme kalan tutar kadar alınır \\
+25 & Tamamlanma & Aynı randevuya ikinci ödeme alınamaz \\
+26 & (v) Durum & Tamamlanan randevu iptal edilemez \\
+27 & (v) Durum & İptal edilen randevu tamamlanamaz \\
+28 & (v) Durum & Saati gelmemiş randevu "gelmedi" yapılamaz \\
+29 & Tamamlanma & Stok yetersizse tamamlanma reddedilir \\
+30 & Değerlendirme & Tamamlanan randevu değerlendirilir \\
+31 & Değerlendirme & Tamamlanmamış randevu değerlendirilemez \\
+32 & Değerlendirme & Puan 1–5 dışında olamaz (CHECK) \\
+33 & Bütünlük & Hatalı telefon numarası reddedilir (CHECK) \\
+34 & Bütünlük & Aynı telefonla ikinci kişi eklenemez (UNIQUE) \\
+35 & Bütünlük & Olmayan müşteriye randevu verilemez \\
+36 & Bütünlük & Geçmiş saate randevu alınamaz \\
+37 & KVKK & Onay vermeyen müşteri kaydedilmez \\
+38 & Personel & Yeni personel eklenir, varsayılan planı ve hizmetleri yazılır \\
+39 & Personel & Aynı telefonla ikinci personel eklenemez \\
+40 & EER & Örtüşen özelleştirme: müşteri aynı kişi kaydıyla personel de olur \\
+41 & Personel & Prim oranı \%50 üstü olamaz \\
+42 & RLS & Müşteri yalnızca kendi randevularını görür \\
+43 & RLS & Müşteri başka müşterinin telefonunu göremez \\
+44 & RLS & Müşteri ödeme tablosunu okuyamaz \\
+45 & RLS & Personel yalnızca kendi primini görür \\
+\bottomrule
+\caption{\kod{06\_testler.sql} senaryoları (tamamı geçti).}
+\label{tab:test}
+\end{longtable}
+
+\subsection{Eşzamanlı oturum testi}
+
+Öneride belirtildiği gibi iki ayrı veritabanı oturumu aynı personel ve saate aynı anda randevu
+istemiştir (\kod{testler/eszamanli\_test.py}): biri kabul edilmiş, diğeri dışlama kısıtına
+takılmıştır. Aynı deneme web arayüzü üzerinden 10 eşzamanlı istemciyle tekrarlanmış; 1 istek
+kabul, 9 istek ``Bu saat dolu'' yanıtı almıştır.
+
+\subsection{İndeks etkisi}
+
+\kod{07\_performans.sql}, aynı sorguları önce indeksli, sonra indeksleri bir işlem içinde
+silerek (\kod{EXPLAIN ANALYZE}) çalıştırır ve sonunda geri alır (Tablo~\ref{tab:indeks}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}Y l l r r@{}}
+\toprule
+\textbf{Sorgu} & \textbf{İndeksli plan} & \textbf{İndekssiz} & \textbf{İndeksli} & \textbf{İndekssiz} \\
+\midrule
+Günlük randevu listesi & Bitmap Index Scan & Seq Scan & 0,030 ms & 0,154 ms \\
+Müşterinin randevuları & Bitmap Index Scan & Seq Scan & 0,023 ms & 0,055 ms \\
+Personelin dolu saatleri (GiST) & Bitmap Index Scan & Seq Scan & 0,587 ms & 0,096 ms \\
+\bottomrule
+\end{tabularx}
+\caption{İndeksli ve indekssiz çalışma süreleri (2.032 randevu).}
+\label{tab:indeks}
+\end{table}
+
+İlk iki sorguda indeks okunan satırı 2.032'den 27 ve 8'e indirmiş, süre 2--5 kat kısalmıştır.
+Üçüncü sorguda indeksli plan daha yavaş ölçülmüştür: tablo yalnızca 2.032 satırlık ve tamamen
+bellekte olduğundan sıralı tarama ucuzdur, GiST indeksinin ilk erişim maliyeti baskın çıkar.
+Planlayıcı yine de indeksi seçer, çünkü tablo büyüdükçe sıralı taramanın maliyeti satır sayısıyla
+doğrusal artar. Bu ölçek için farklar milisaniyenin altındadır; indekslerin asıl katkısı veri
+büyüdükçe görülecektir.
+
+% ================= 8. KARŞILAŞTIRMA =================
+\section{Öneriyle Karşılaştırma}
+
+\begin{longtable}{@{}p{0.36\textwidth} p{0.12\textwidth} p{0.45\textwidth}@{}}
+\toprule
+\textbf{Öneride söz verilen} & \textbf{Durum} & \textbf{Açıklama} \\
+\midrule
+\endhead
+EER diyagramı & \tamam & Güncellendi; farklar Tablo~\ref{tab:eerfark}. \\
+İlişkisel şema, en az 3NF, fonksiyonel bağımlılıklar & \tamam & 19 tablo, tümü BCNF; Tablo~\ref{tab:fb}. \\
+Türetilmiş nitelikler (yaş, bitiş) görünümlerle & \kismi & Yaş görünümde; bitiş dışlama kısıtı için saklanıyor. \\
+PK, FK, NOT NULL, UNIQUE, CHECK; dışlama kısıtı; indeksler & \tamam & Bölüm~4.1 ve 4.5. \\
+Kurallar (i)--(v) veritabanında & \tamam & Tablo~\ref{tab:kural}. \\
+Randevu, iptal, paket satışı, ödeme saklı yordam olarak & \tamam & Ek olarak boş saat ve personel ekleme. \\
+Stok düşme, seans düşme, sadakat puanı tetikleyiciyle & \tamam & Prim de aynı tetikleyicide. \\
+Uygun yalıtım düzeyi & \tamam & READ COMMITTED + kısıt ve satır kilidi; Bölüm~5. \\
+Günlük liste, boş saat, gelir, prim, stok, popüler hizmet raporları; toplama ve pencere fonksiyonları & \tamam & Sekiz görünüm; \kod{lag}, \kod{rank}. \\
+Üç rol ve satır düzeyi güvenlik; KVKK & \tamam & Tablo~\ref{tab:rol}. \\
+Personel kendi çalışma planını ve iznini girer & \fark & Plan ve izin girişi yöneticiye verildi; personel rolü bu tabloları yalnızca okur. Salonlarda vardiyayı genellikle yönetici belirlediği için. \\
+Örnek veri (\textasciitilde 200 müşteri, 8 personel, 30 hizmet, 2000 randevu) & \tamam & 200 / 8 / 30 / 2.032. \\
+Her kural için olumlu ve olumsuz senaryo & \tamam & 45 senaryo, tamamı geçti. \\
+İki oturumdan eşzamanlı randevu testi & \tamam & Bölüm~7.3. \\
+Çalışma planları ve indeksli/indekssiz karşılaştırma & \tamam & Tablo~\ref{tab:indeks}. \\
+Grafik arayüz yok, gösterim psql ile & \fazla & Tüm testler psql ile çalışır; ayrıca Veri Haberleşmesi dersi için aynı veritabanını kullanan bir web arayüzü yazıldı. Arayüz hiçbir kuralı kendisi uygulamaz. \\
+\bottomrule
+\end{longtable}
+
+% ================= 9. SONUÇ =================
+\section{Kurulum ve Çalıştırma}
+Teslim edilen klasör Windows, macOS ve Linux'ta aynı adımlarla çalışır; \kod{psql} gerekmez.
+Gerekenler PostgreSQL 15 veya üstü (17 önerilir) ve Python 3.11 veya üstüdür.
+
+\begin{enumerate}
+  \item Windows'ta \kod{baslat.bat} dosyasına çift tıklanır. Betik Python paketlerini kurar,
+        ilk açılışta PostgreSQL port ve parolasını sorup \kod{salon} veritabanını oluşturur,
+        şemayı ve örnek veriyi yükler, ardından sunucuyu başlatır.
+  \item Elle çalıştırmak için (Visual Studio Code terminali dahil):\\
+        \kod{python -m pip install -r requirements.txt}\\
+        \kod{python kur.py} \quad (bir kez; bağlantı bilgisi \kod{ayar.json} dosyasına yazılır)\\
+        \kod{python web/app.py} \quad (\kod{http://localhost:5050})
+  \item Yönetici paneli \kod{/yonetim}: kullanıcı \kod{yonetici}, şifre \kod{salon123}.
+  \item Testler: \kod{python testler/kural\_testleri.py} (45 kural testi),
+        \kod{python testler/eszamanli\_test.py}, \kod{python testler/performans.py}.
+\end{enumerate}
+
+Bu adımlar parola korumalı, sıfırdan kurulmuş bir PostgreSQL 17 ve temiz bir Python ortamında
+denenmiştir: kurulum hatasız tamamlanmış, 45/45 kural testi geçmiş, eşzamanlı testte 1 istek kabul
+edilip 9'u reddedilmiştir.
+
+\section{Sonuç}
+
+Randevu, paket, stok, ödeme ve prim süreçlerini tek bir ilişkisel veritabanında birleştiren,
+iş kurallarının tamamını veritabanı düzeyinde koruyan bir sistem elde edilmiştir. Tamamlanan bir
+randevunun seans, stok, prim ve puan kayıtlarını tek işlemde güncellemesi, verinin hangi yoldan
+girildiğinden bağımsız olarak tutarlı kalmasını sağlamıştır. Çakışma kuralının dışlama kısıtıyla
+ifade edilmesi, eşzamanlı isteklerde ek kilit ya da yüksek yalıtım düzeyi gerektirmeden doğru
+sonuç vermiştir.
+
+İleriki çalışma olarak paketlere geçerlilik süresi, çok şubeli yapı için şube varlığı ve izin
+eklendiğinde çakışan randevuların yöneticiye raporlanması önerilmektedir.
+
+% ================= KAYNAKÇA =================
+\renewcommand{\refname}{Kaynakça}
+\begin{thebibliography}{9}
+\small
+\setlength{\itemsep}{1pt}
+\bibitem{elmasri}
+R.~Elmasri ve S.~B. Navathe, \emph{Fundamentals of Database Systems}, 7.~baskı. Pearson, 2016.
+
+\bibitem{silberschatz}
+A.~Silberschatz, H.~F. Korth ve S.~Sudarshan, \emph{Database System Concepts}, 7.~baskı.
+McGraw-Hill, 2020.
+
+\bibitem{codd1970}
+E.~F. Codd, ``A Relational Model of Data for Large Shared Data Banks'', \emph{Communications
+of the ACM}, c.~13, no.~6, ss.~377--387, 1970. doi:10.1145/362384.362685.
+
+\bibitem{chen1976}
+P.~P.-S. Chen, ``The Entity-Relationship Model---Toward a Unified View of Data'', \emph{ACM
+Transactions on Database Systems}, c.~1, no.~1, ss.~9--36, 1976. doi:10.1145/320434.320440.
+
+\bibitem{berenson1995}
+H.~Berenson, P.~Bernstein, J.~Gray, J.~Melton, E.~O'Neil ve P.~O'Neil, ``A Critique of ANSI
+SQL Isolation Levels'', \emph{Proc. ACM SIGMOD}, ss.~1--10, 1995. doi:10.1145/223784.223785.
+
+\bibitem{pgdocs}
+The PostgreSQL Global Development Group, \emph{PostgreSQL Documentation: Range Types and
+Exclusion Constraints}. \url{https://www.postgresql.org/docs/current/} (Erişim: 06.12.2026).
+
+\bibitem{kvkk}
+6698 sayılı Kişisel Verilerin Korunması Kanunu, \emph{Resmî Gazete}, sayı 29677,
+7 Nisan 2016.
+\end{thebibliography}
+
+\end{document}

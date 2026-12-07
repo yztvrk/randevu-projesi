@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="sol" x1="6" y1="6" x2="22" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f4eeff"/><stop offset=".5" stop-color="#b79cff"/><stop offset="1" stop-color="#7c4ff0"/>
+    </linearGradient>
+    <linearGradient id="sag" x1="34" y1="6" x2="18" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffe1ea"/><stop offset=".55" stop-color="#f0a8c4"/><stop offset="1" stop-color="#9b6cf5"/>
+    </linearGradient>
+  </defs>
+  <!-- İki yaprak: hem açan bir çiçek hem V harfi -->
+  <path d="M20 35C10.5 29.5 5.5 19 7.5 6.5C15.5 10.5 20.5 20 20 35Z" fill="url(#sol)" fill-opacity=".92"/>
+  <path d="M20 35C29.5 29.5 34.5 19 32.5 6.5C24.5 10.5 19.5 20 20 35Z" fill="url(#sag)" fill-opacity=".82"/>
+  <path d="M8.6 8.4C14.5 12 18.2 18.5 19.4 27" stroke="#fff" stroke-opacity=".55" stroke-width=".9" stroke-linecap="round"/>
+  <path d="M20 31C16.6 23.5 16.6 13.5 20 4.5C23.4 13.5 23.4 23.5 20 31Z" fill="#fff" fill-opacity=".88"/>
+</svg>

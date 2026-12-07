@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velsia Güzellik · Online Randevu</title>
+<meta name="description" content="Velsia Güzellik: saç, tırnak, cilt bakımı, lazer, makyaj ve masaj. Uzmanınızı ve saatinizi seçin, randevunuzu online alın.">
+<meta name="theme-color" content="#07060b">
+<link rel="icon" href="/static/marka/logo-salon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/marka/Sora-Variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="/static/stil.css?v=20">
+</head>
+<body>
+<header class="ust" id="ust"><div class="ic">
+  <a class="logo" href="#"><img src="/static/marka/logo-salon.svg" alt=""><span class="yazi"><b>Velsia</b><small>Güzellik</small></span></a>
+  <nav>
+    <a class="bag" href="#hizmetler">Hizmetler</a>
+    <a class="bag" href="#salon">Salon</a>
+    <a class="bag" href="#paketler">Paketler</a>
+    <a class="bag" href="#ekip">Ekip</a>
+    <button class="kucuk" onclick="benimAc()">Randevularım</button>
+    <button class="birincil kucuk" onclick="randevuAc()">Randevu al</button>
+  </nav>
+</div></header>
+
+<!-- ============ KAHRAMAN: salon içi video ============ -->
+<section class="kahraman">
+  <video id="salonVideo" autoplay muted loop playsinline preload="auto" poster="/static/medya/salon-poster.jpg" aria-hidden="true">
+    <source src="/static/medya/salon.mp4" type="video/mp4">
+  </video>
+  <div class="ic">
+    <div class="belir">
+      <div class="etiket">Online randevu açık</div>
+      <h1>Güzelliğin <em>tam zamanı.</em></h1>
+      <p class="giris">Saç, cilt, tırnak, lazer ve masaj. Uzmanınızı ve saatinizi seçin, gerisini biz hazırlayalım.</p>
+      <div class="eylem">
+        <button class="birincil buyuk" onclick="randevuAc()">Randevu al <span class="ok">→</span></button>
+        <a class="dugme buyuk" href="#hizmetler">Hizmetleri incele</a>
+      </div>
+    </div>
+    <div class="cam durum belir">
+      <div class="ust-satir"><span id="bugunDurum"><span class="canli"></span>Bugün açığız</span><span id="bugunAd"></span></div>
+      <div class="buyuk-yazi" id="bugunSaat">—</div>
+      <div class="satirlar">
+        <div><span>Hizmet</span><b id="sHizmet">—</b></div>
+        <div><span>Uzman</span><b id="sUzman">—</b></div>
+      </div>
+      <button class="birincil" onclick="randevuAc()">Saat seç <span class="ok">→</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HİZMETLER ============ -->
+<section class="bolum" id="hizmetler">
+  <div class="sar">
+    <div class="bolum-ust belir">
+      <div><div class="etiket">Hizmetler</div>
+        <h2 class="baslik">Size iyi gelen <em>her şey,</em> tek adreste.</h2></div>
+      <p>Fiyatlar şeffaf, süreler planlamada esas alınan yaklaşık sürelerdir. Bir hizmet seçin, gerisini adım adım tamamlayalım.</p>
+    </div>
+    <div class="cam menu-panel belir">
+      <div class="menu-sekme" id="menuSekme"></div>
+      <div class="menu" id="menu"><div class="bos">Yükleniyor…</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SALON GALERİSİ ============ -->
+<section class="bolum" id="salon" style="padding-top:0">
+  <div class="sar">
+    <div class="bolum-ust belir">
+      <div><div class="etiket">Salon</div>
+        <h2 class="baslik">Işık, ayna, <em>sakinlik.</em></h2></div>
+      <p>Salon içinden temsilî görüntüler.</p>
+    </div>
+    <div class="galeri belir">
+      <figure class="g1"><img src="/static/medya/raflar.jpg" alt="Pembe tonlu ürün rafları ve aydınlık salon" loading="lazy"><figcaption>Karşılama ve ürün duvarı</figcaption></figure>
+      <figure class="g2"><img src="/static/medya/yikama.jpg" alt="Saç yıkama bölümünde çalışan kuaför" loading="lazy"><figcaption>Yıkama bölümü</figcaption></figure>
+      <figure class="g3"><img src="/static/medya/boya.jpg" alt="Folyo ile saç boyama" loading="lazy"><figcaption>Renk atölyesi</figcaption></figure>
+      <figure class="g4"><img src="/static/medya/ayna.jpg" alt="Ayna başında istasyonu hazırlayan kuaför" loading="lazy"><figcaption>Ayna başı</figcaption></figure>
+      <figure class="g5"><img src="/static/medya/giris.jpg" alt="Ahşap detaylı salon girişi" loading="lazy"><figcaption>Giriş</figcaption></figure>
+      <figure class="g6"><img src="/static/medya/renk.jpg" alt="Raflarda dizili saç boyası kutuları" loading="lazy"><figcaption>Boya kartelası</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAKETLER ============ -->
+<section class="bolum zeminli" id="paketler" style="--resim:url('/static/medya/raflar.jpg')">
+  <div class="sar">
+    <div class="bolum-ust belir">
+      <div><div class="etiket">Kür paketleri</div>
+        <h2 class="baslik">Düzenli bakım, <em>daha avantajlı.</em></h2></div>
+      <p>Çok seanslı paketlerde kalan seanslarınızı salon takip eder; tamamlanan her randevuda bir seans düşülür.</p>
+    </div>
+    <div class="paketler" id="paketListe"></div>
+  </div>
+</section>
+
+<!-- ============ EKİP ============ -->
+<section class="bolum" id="ekip">
+  <div class="sar">
+    <div class="bolum-ust belir">
+      <div><div class="etiket">Ekip</div>
+        <h2 class="baslik">Her alanın bir uzmanı. <em>Seçim sizde.</em></h2></div>
+      <p>Randevu alırken uzmanınızı kendiniz seçersiniz. Her uzman yalnızca kendi alanındaki hizmetleri verir.</p>
+    </div>
+    <div class="ekip" id="ekipListe"></div>
+  </div>
+</section>
+
+<!-- ============ ÇAĞRI + SAATLER ============ -->
+<section class="bolum" id="calisma" style="padding-top:0">
+  <div class="sar">
+    <div class="cagri-kap belir">
+      <img src="/static/medya/yikama.jpg" alt="" loading="lazy">
+      <div class="cagri">
+        <div>
+          <div class="etiket">Dört adımda randevu</div>
+          <h2 class="baslik">Saatiniz <em>sizi bekliyor.</em></h2>
+          <ol class="adim-liste">
+            <li><span><b>Hizmet</b> · birden fazla hizmeti tek randevuda birleştirin</span></li>
+            <li><span><b>Uzman</b> · yalnızca o hizmeti veren uzmanlar listelenir</span></li>
+            <li><span><b>Saat</b> · gördüğünüz saatler o an gerçekten boştur</span></li>
+            <li><span><b>Bilgiler</b> · üyelik yok, telefon numaranız yeterli</span></li>
+          </ol>
+          <button class="birincil buyuk" onclick="randevuAc()">Randevu al <span class="ok">→</span></button>
+        </div>
+        <div class="cam saat-kart">
+          <h3>Çalışma saatleri</h3>
+          <div class="saat-tablo" id="saatTablo"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="alt-bilgi"><div class="ic">
+  <div>
+    <a class="logo" href="#"><img src="/static/marka/logo-salon.svg" alt=""><span class="yazi"><b>Velsia</b><small>Güzellik</small></span></a>
+  </div>
+  <div style="display:flex;gap:20px;flex-wrap:wrap">
+    <a href="#hizmetler">Hizmetler</a><a href="#salon">Salon</a><a href="#paketler">Paketler</a><a href="#ekip">Ekip</a>
+    <a href="#" onclick="benimAc();return false">Randevularım</a>
+  </div>
+  <div style="flex-basis:100%"><small>Öztürk Bağcı · 240312006 · Veri Haberleşmesi ve Veritabanı Yönetim Sistemleri dersleri projesi. Hizmetler, ekip ve randevular örnek veridir; görseller ve video temsilîdir (Pexels, ücretsiz lisans).</small></div>
+</div></footer>
+<!-- ============ RANDEVU SİHİRBAZI ============ -->
+<div class="perde alttan gizli" id="sihirbaz" onclick="if(event.target===this)randevuKapat()">
+  <div class="pencere sihirbaz" role="dialog" aria-modal="true" aria-labelledby="sBaslik">
+    <div class="s-ust">
+      <div class="s-baslik"><small id="sAdimNo">Adım 1 / 4</small><h2 id="sBaslik">Hizmet seçin</h2></div>
+      <button class="kapat" onclick="randevuKapat()" aria-label="Kapat">✕</button>
+    </div>
+    <div class="ilerleme"><div id="ilerleme"></div></div>
+    <div class="s-govde" id="sGovde">
+      <section id="adim1">
+        <div class="kat-sekme" id="katSekme" role="tablist"></div>
+        <div class="secili-serit" id="seciliSerit"></div>
+        <div id="hizmetListe" class="satir-liste"><div class="bos">Yükleniyor…</div></div>
+      </section>
+      <section id="adim2" class="gizli"><p class="alt" style="margin-top:0">Yalnızca seçtiğiniz hizmetleri veren uzmanlar listelenir.</p><div id="personelListe" class="satir-liste"></div></section>
+      <section id="adim3" class="gizli">
+        <div class="gunler" id="gunler"></div>
+        <div id="saatler" class="saat-alan"></div>
+      </section>
+      <section id="adim4" class="gizli">
+        <div id="ozet" class="bilet"></div>
+        <div class="alanlar form-cam">
+          <div class="alan"><label for="ad">Ad</label><span class="alan-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><input id="ad" autocomplete="given-name" placeholder="Adınız" oninput="kilit()"></span></div>
+          <div class="alan"><label for="soyad">Soyad</label><span class="alan-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><input id="soyad" autocomplete="family-name" placeholder="Soyadınız" oninput="kilit()"></span></div>
+          <div class="alan"><label for="telefon">Telefon</label><span class="alan-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg><input id="telefon" type="tel" inputmode="numeric" placeholder="05xx xxx xx xx" autocomplete="tel" maxlength="14" oninput="telBicim(this);kilit()"></span></div>
+          <div class="alan"><label for="eposta">E-posta <small>isteğe bağlı</small></label><span class="alan-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="eposta" type="email" placeholder="ornek@mail.com" autocomplete="email"></span></div>
+          <label class="kvkk tam"><input type="checkbox" id="kvkk" onchange="kilit()"><span class="kutucuk"></span>
+            <span>Bilgilerimin yalnızca randevu işlemleri için işlenmesine <b>6698 sayılı KVKK</b> kapsamında onay veriyorum.</span></label>
+          <label class="kvkk tam hatirla-bilgi"><input type="checkbox" id="hatirlaBilgi" checked><span class="kutucuk"></span>
+            <span>Bilgilerimi bu cihazda hatırla <small id="hatirlaNot">Bir dahaki randevuda yeniden yazmazsınız.</small></span></label>
+        </div>
+        <div id="hata4"></div>
+      </section>
+      <section id="adim5" class="gizli">
+        <div style="text-align:center"><div class="tamam-isaret">✓</div>
+          <h1>Randevunuz alındı</h1><p class="alt">Sizi görmeyi bekliyoruz.</p></div>
+        <div id="sonuc" class="bilet"></div>
+        <div class="sonuc-arac">
+          <button onclick="takvimeEkle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Takvime ekle</button>
+          <button onclick="randevuKapat();benimAc()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Randevularım</button>
+        </div>
+      </section>
+    </div>
+    <div class="s-alt">
+      <button id="geriD" onclick="geri()">← Geri</button>
+      <span class="ozet-kisa" id="ozetKisa"></span>
+      <button class="birincil" id="ileriD" onclick="ileri()">İleri <span class="ok">→</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RANDEVULARIM ============ -->
+<div class="perde gizli" id="perde" onclick="if(event.target===this)benimKapat()">
+  <div class="pencere" role="dialog" aria-modal="true">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+      <div><h1>Randevularım</h1><p class="alt">Randevu alırken kullandığınız telefon numarasını girin.</p></div>
+      <button class="kapat" onclick="benimKapat()" aria-label="Kapat">✕</button>
+    </div>
+    <div class="arac">
+      <input id="benimTel" type="tel" placeholder="05xx xxx xx xx" style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter')benimGetir()">
+      <button class="birincil" onclick="benimGetir()">Göster</button>
+    </div>
+    <div id="benimSonuc"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const TL = n => Number(n).toLocaleString('tr-TR', {maximumFractionDigits: 0}) + ' ₺';
+const DURUM = {bekliyor: 'Onay bekliyor', onaylandi: 'Onaylandı', tamamlandi: 'Tamamlandı', iptal: 'İptal', gelmedi: 'Gelmedi'};
+const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+const BASLIK = ['Hizmet seçin', 'Uzmanınızı seçin', 'Gün ve saat seçin', 'Bilgileriniz', 'Tamamlandı'];
+const durum = {
+  hizmetler: [], secilen: new Set(), adim: 1,
+  personel: null, tarih: null, saat: null,
+  atanan: null,          // "Fark etmez" seçildiğinde saate göre atanan uzman
+  menuKat: null, sKat: null,
+};
+let saatIstekNo = 0;     // geç gelen eski yanıtlar yeni seçimin üstüne yazmasın
+let gunSeridiKaydi = false;
+
+async function api(yol, secenek = {}) {
+  const y = await fetch(yol, {headers: {'Content-Type': 'application/json'}, ...secenek});
+  const veri = await y.json().catch(() => ({}));
+  if (!y.ok) throw new Error(veri.hata || 'Bağlantı hatası (' + y.status + ')');
+  return veri;
+}
+const kacis = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+// ---------- Tanıtım bölümleri ----------
+function menuCiz() {
+  const kategoriler = [...new Set(durum.hizmetler.map(h => h.kategori))];
+  durum.menuKat ??= kategoriler[0];
+  $('menuSekme').innerHTML = kategoriler.map((k, i) =>
+    `<button class="${k === durum.menuKat ? 'secili' : ''}" onclick="menuSec(${i})">${kacis(k)}</button>`).join('');
+  $('menu').innerHTML = durum.hizmetler.filter(h => h.kategori === durum.menuKat).map(h => `
+    <div class="menu-oge"><span class="ad">${kacis(h.ad)}<small>${h.sure_dk} dk</small></span>
+      <span class="fiyat">${TL(h.fiyat)}</span><button onclick="randevuAc(${h.id})">Seç</button></div>`).join('');
+}
+function menuSec(i) { durum.menuKat = [...new Set(durum.hizmetler.map(h => h.kategori))][i]; menuCiz(); }
+
+async function salonGetir() {
+  const s = await api('/api/salon');
+  durum.calisma = s.saatler;
+  $('sHizmet').textContent = s.hizmet_sayisi;
+  $('paketListe').innerHTML = s.paketler.map(p => {
+    const hizmet = durum.hizmetler.find(h => h.ad === p.hizmet);
+    return `<div class="cam paket belir">
+      <div class="seans">${p.seans_sayisi}<small>seans</small></div>
+      <h3>${kacis(p.ad)}</h3>
+      <div class="fiyatlar"><span class="yeni">${TL(p.fiyat)}</span><span class="eski">${TL(p.normal_fiyat)}</span></div>
+      <span class="not">Seans başı ${TL(p.fiyat / p.seans_sayisi)}</span>
+      ${hizmet ? `<button class="kucuk" onclick="randevuAc(${hizmet.id})">İlk seansı planla <span class="ok">→</span></button>` : ''}</div>`;
+  }).join('');
+  $('ekipListe').innerHTML = s.ekip.map(u => `<div class="cam uye belir"><div class="bas">${kacis(u.ad[0])}</div>
+    <div><b>${kacis(u.ad)} ${kacis(u.soyad[0])}.</b><span>${kacis(u.uzmanlik)}</span></div></div>`).join('');
+  const bugun = (new Date().getDay() + 6) % 7 + 1;
+  $('saatTablo').innerHTML = s.saatler.map(g => `<div class="${g.gun === bugun ? 'bugun' : ''}">
+    <span>${GUNLER[g.gun - 1]}${g.gun === bugun ? ' · bugün' : ''}</span><span>${g.acilis ? g.acilis + ' – ' + g.kapanis : 'Kapalı'}</span></div>`).join('');
+  const b = s.saatler.find(g => g.gun === bugun);
+  $('bugunSaat').textContent = b?.acilis ? `${b.acilis} – ${b.kapanis}` : 'Bugün kapalı';
+  $('bugunAd').textContent = GUNLER[bugun - 1];
+  if (!b?.acilis) $('bugunDurum').textContent = 'Yarın görüşelim';
+  $('sUzman').textContent = s.ekip.length;
+  gozle();
+}
+
+// ---------- Randevu sihirbazı ----------
+const secilenler = () => durum.hizmetler.filter(h => durum.secilen.has(h.id));
+const toplamSure = () => secilenler().reduce((a, h) => a + h.sure_dk, 0);
+const toplamFiyat = () => secilenler().reduce((a, h) => a + h.fiyat, 0);
+
+function bilgiDoldur() {
+  try {
+    const b = JSON.parse(localStorage.getItem('salonBilgi') || 'null');
+    if (!b) return;
+    ['ad', 'soyad', 'telefon', 'eposta'].forEach(k => { if (!$(k).value && b[k]) $(k).value = b[k]; });
+    $('hatirlaBilgi').checked = true;
+    $('hatirlaNot').textContent = 'Bilgileriniz bu cihazdan dolduruldu.';
+  } catch {}
+}
+function takvimeEkle() {
+  const r = durum.son; if (!r) return;
+  const z = t => t.replace(/[-:]/g, '').slice(0, 15) + '00';
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Salon//Randevu//TR', 'BEGIN:VEVENT',
+    `UID:randevu-${r.randevu_id}@salon`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART;TZID=Europe/Istanbul:${z(r.baslangic)}`, `DTEND;TZID=Europe/Istanbul:${z(r.bitis)}`,
+    `SUMMARY:Güzellik salonu: ${r.hizmetler}`, `DESCRIPTION:Uzman: ${r.personel} · Randevu #${r.randevu_id}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:Randevunuz 2 saat sonra', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar;charset=utf-8'}));
+  a.download = `randevu-${r.randevu_id}.ics`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function randevuAc(hizmetId) {
+  if (durum.adim === 5) sifirla();
+  if (hizmetId) { durum.secilen = new Set([hizmetId]); durum.personel = null; durum.saat = null; durum.sKat = null; }
+  $('sihirbaz').classList.remove('gizli');
+  document.body.style.overflow = 'hidden';
+  hizmetCiz();
+  adimaGit(hizmetId ? 2 : durum.adim);
+}
+function randevuKapat() {
+  $('sihirbaz').classList.add('gizli');
+  document.body.style.overflow = '';
+  if (durum.adim === 5) sifirla();
+}
+function sifirla() {
+  durum.secilen.clear(); durum.personel = null; durum.saat = null; durum.tarih = null; durum.adim = 1;
+  saatOnbellek.clear(); gunSeridiKaydi = false;
+  ['ad', 'soyad', 'telefon', 'eposta'].forEach(i => $(i).value = ''); $('kvkk').checked = false;
+}
+
+// Her adımın "İleri" koşulu: koşul sağlanmadan bir sonraki adıma geçilemez
+function adimTamam(n) {
+  if (n === 1) return durum.secilen.size > 0;
+  if (n === 2) return !!durum.personel;
+  if (n === 3) return !!durum.saat;
+  if (n === 4) return $('ad').value.trim() && $('soyad').value.trim()
+    && $('telefon').value.replace(/\D/g, '').length >= 10 && $('kvkk').checked;
+  return true;
+}
+function kilit() {
+  const n = durum.adim;
+  $('ileriD').disabled = !adimTamam(n);
+  $('geriD').style.visibility = n > 1 && n < 5 ? 'visible' : 'hidden';
+  $('ileriD').innerHTML = n === 4 ? 'Randevuyu onayla' : n === 5 ? 'Kapat' : 'İleri <span class="ok">→</span>';
+  const parca = [];
+  if (durum.secilen.size) parca.push(`<b>${durum.secilen.size} hizmet</b> · ${toplamSure()} dk · ${TL(toplamFiyat())}`);
+  if (durum.personel && n > 2) parca.push(kacis(uzmanAd()));
+  if (durum.saat && n > 3) parca.push(`${new Date(durum.tarih + 'T12:00').toLocaleDateString('tr-TR', {day: 'numeric', month: 'short'})} ${durum.saat}`);
+  $('ozetKisa').innerHTML = n === 5 ? '' : parca.join(' · ');
+}
+function adimaGit(n) {
+  // Önceki adımlar tamamlanmadan ileri atlanamaz
+  for (let i = 1; i < n && i < 5; i++) if (!adimTamam(i)) { n = i; break; }
+  durum.adim = n;
+  for (let i = 1; i <= 5; i++) $('adim' + i).classList.toggle('gizli', i !== n);
+  $('sBaslik').textContent = BASLIK[n - 1];
+  $('sAdimNo').textContent = n < 5 ? `Adım ${n} / 4` : 'Online randevu';
+  $('ilerleme').style.width = Math.min(n, 4) * 25 + '%';
+  $('sGovde').scrollTop = 0;
+  if (n === 2) personelGetir();
+  if (n === 3) gunleriCiz();
+  if (n === 4) { ozetCiz(); bilgiDoldur(); setTimeout(() => ($('ad').value ? $('kvkk') : $('ad')).focus(), 50); }
+  kilit();
+}
+function ileri() {
+  if (!adimTamam(durum.adim)) return;
+  if (durum.adim === 4) return randevuAl();
+  if (durum.adim === 5) return randevuKapat();
+  adimaGit(durum.adim + 1);
+}
+function geri() { if (durum.adim > 1 && durum.adim < 5) adimaGit(durum.adim - 1); }
+
+async function hizmetGetir() {
+  try {
+    durum.hizmetler = await api('/api/services');
+  } catch (e) { $('menu').innerHTML = `<div class="uyari hata">${kacis(e.message)}</div>`; return; }
+  hizmetCiz(); menuCiz();
+}
+// Kategori simgeleri (çizgi ikonlar)
+const IKON = {
+  'Saç': '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.6 7.6 20 18M8.6 16.4 20 6"/>',
+  'Tırnak': '<path d="M8 21V9a4 4 0 0 1 8 0v12"/><path d="M10 9.5a2 2 0 0 1 4 0V13h-4z"/>',
+  'Cilt Bakımı': '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/>',
+  'Epilasyon': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>',
+  'Makyaj ve Kaş-Kirpik': '<path d="M14.5 3.5 20.5 9.5 11 19H5v-6z"/><path d="m12 6 6 6"/>',
+  'Masaj': '<path d="M12 21c-4-2-7-5.5-7-10 3 0 5.5 1.5 7 4 1.5-2.5 4-4 7-4 0 4.5-3 8-7 10z"/><path d="M12 15V5"/><path d="M9.5 7.5 12 5l2.5 2.5"/>',
+};
+const ikon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[k] || '<circle cx="12" cy="12" r="8"/>'}</svg>`;
+const ISARET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function hizmetCiz() {
+  const kategoriler = [...new Set(durum.hizmetler.map(h => h.kategori))];
+  if (!kategoriler.length) return;
+  if (!kategoriler.includes(durum.sKat)) {
+    const ilk = secilenler()[0];
+    durum.sKat = ilk ? ilk.kategori : kategoriler[0];
+  }
+  $('katSekme').innerHTML = kategoriler.map((k, i) => {
+    const adet = durum.hizmetler.filter(h => h.kategori === k && durum.secilen.has(h.id)).length;
+    return `<button role="tab" aria-selected="${k === durum.sKat}" class="${k === durum.sKat ? 'secili' : ''}" onclick="sKatSec(${i})">
+      ${ikon(k)}<span>${kacis(k)}</span>${adet ? `<i>${adet}</i>` : ''}</button>`;
+  }).join('');
+  $('seciliSerit').innerHTML = secilenler().map(h =>
+    `<button onclick="hizmetSec(${h.id})" aria-label="${kacis(h.ad)} kaldır">${kacis(h.ad)} <span>×</span></button>`).join('');
+  $('hizmetListe').innerHTML = durum.hizmetler.filter(h => h.kategori === durum.sKat).map(h => {
+    const sec = durum.secilen.has(h.id);
+    return `<button class="satir ${sec ? 'secili' : ''}" aria-pressed="${sec}" onclick="hizmetSec(${h.id})">
+      <span class="kutucuk">${ISARET}</span>
+      <span class="ad">${kacis(h.ad)}<small>${h.sure_dk} dk</small></span>
+      <span class="fiyat">${TL(h.fiyat)}</span></button>`;
+  }).join('');
+  kilit();
+}
+function sKatSec(i) {
+  durum.sKat = [...new Set(durum.hizmetler.map(h => h.kategori))][i];
+  hizmetCiz();
+  $('katSekme').querySelector('.secili')?.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'smooth'});
+}
+function hizmetSec(id) {
+  durum.secilen.has(id) ? durum.secilen.delete(id) : durum.secilen.add(id);
+  durum.personel = null; durum.saat = null;
+  hizmetCiz();
+}
+
+async function personelGetir() {
+  const anahtar = [...durum.secilen].sort().join(',');
+  if (durum.uzmanAnahtar !== anahtar) {
+    $('personelListe').innerHTML = '<div class="bos">Yükleniyor…</div>';
+    const l = await api('/api/staff?hizmet=' + anahtar);
+    durum.uzmanlar = l; durum.uzmanAnahtar = anahtar;
+    durum.uzmanSatir = l.length > 1 ? [{id: 0, ad: 'Fark etmez', uzmanlik: 'İlk müsait uzman', herhangi: true}, ...l] : l;
+  }
+  personelCiz();
+}
+function personelCiz() {
+  const liste = durum.uzmanSatir || [];
+  $('personelListe').innerHTML = !liste.length
+    ? '<div class="bos">Seçtiğiniz hizmetlerin hepsini yapan bir uzman yok. Geri dönüp hizmetleri ayrı randevularla alabilirsiniz.</div>'
+    : liste.map(p => `<button class="satir ${durum.personel?.id === p.id ? 'secili' : ''}" aria-pressed="${durum.personel?.id === p.id}" onclick="personelSec(${p.id})">
+        <span class="bas ${p.herhangi ? 'herhangi' : ''}">${p.herhangi ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>' : kacis(p.ad[0])}</span>
+        <span class="ad">${kacis(p.ad)}<small>${kacis(p.uzmanlik)}</small></span>
+        <span class="kutucuk yuvarlak">${ISARET}</span></button>`).join('');
+  kilit();
+}
+function uzmanAd() {
+  if (!durum.personel) return '';
+  return durum.personel.id === 0 ? ((durum.saat && durum.atanan?.ad) || 'Fark etmez') : durum.personel.ad;
+}
+function personelSec(id) {
+  const p = durum.uzmanSatir.find(x => x.id === id);
+  if (durum.personel?.id !== p.id) { durum.saat = null; durum.tarih = null; durum.atanan = null; gunSeridiKaydi = false; }
+  durum.personel = p; personelCiz();
+}
+
+function yerelTarih(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function gunAcik(d) {
+  const c = durum.calisma?.find(x => x.gun === (d.getDay() + 6) % 7 + 1);
+  return !c || !!c.acilis;
+}
+function gunleriCiz() {
+  const gunler = [];
+  for (let i = 0; i < 14; i++) { const d = new Date(); d.setDate(d.getDate() + i); gunler.push(d); }
+  if (!durum.tarih) durum.tarih = yerelTarih(gunler.find(gunAcik) || gunler[0]);
+  $('gunler').innerHTML = gunler.map((d, i) => {
+    const t = yerelTarih(d), kapali = !gunAcik(d);
+    const ust = i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : d.toLocaleDateString('tr-TR', {weekday: 'short'});
+    return `<button class="${t === durum.tarih ? 'secili' : ''} ${kapali ? 'kapali' : ''}" ${kapali ? 'disabled' : ''} onclick="tarihSec('${t}')">
+      <small>${ust}</small><b>${d.getDate()}</b><small>${kapali ? 'Kapalı' : d.toLocaleDateString('tr-TR', {month: 'short'})}</small></button>`;
+  }).join('');
+  if (!gunSeridiKaydi) { gunSeridiKaydi = true; $('gunler').querySelector('.secili')?.scrollIntoView({block: 'nearest', inline: 'center'}); }
+  saatGetir();
+}
+function tarihSec(t) { durum.tarih = t; durum.saat = null; gunleriCiz(); }
+const DILIM = [
+  ['Sabah', s => s < '12:00', '<path d="M12 3v2M5.6 5.6l1.4 1.4M18.4 5.6 17 7M3 13h2M19 13h2"/><path d="M7 17a5 5 0 0 1 10 0"/><path d="M3 21h18"/>'],
+  ['Öğle', s => s >= '12:00' && s < '17:00', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],
+  ['Akşam', s => s >= '17:00', '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'],
+];
+function bitisSaat(s) {
+  const [h, m] = s.split(':').map(Number), t = h * 60 + m + toplamSure();
+  return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+}
+// Boş saatler 60 sn önbellekte tutulur: saat seçmek ya da günler arasında gidip gelmek yeniden yüklemez
+const saatOnbellek = new Map();
+async function slotGetir(tarih) {
+  const k = `${durum.personel.id}|${tarih}|${[...durum.secilen].sort().join(',')}`;
+  const o = saatOnbellek.get(k);
+  if (o && Date.now() - o.t < 60000) return o.v;
+  const v = await api(`/api/slots?personel=${durum.personel.id}&tarih=${tarih}&hizmet=${[...durum.secilen].join(',')}`);
+  saatOnbellek.set(k, {t: Date.now(), v});
+  return v;
+}
+async function saatGetir() {
+  const istek = ++saatIstekNo;
+  const alan = $('saatler');
+  if (alan.querySelector('.dilimler, .saat-yok')) alan.classList.add('bekle');   // eskisi soluk kalsın, boşalmasın
+  else alan.innerHTML = '<div class="bos">Yükleniyor…</div>';
+  kilit();
+  try {
+    const v = await slotGetir(durum.tarih);
+    if (istek !== saatIstekNo) return;
+    durum.saatVeri = v; durum.uzmanHarita = v.uzmanlar || {};
+    saatCiz();
+  } catch (e) { alan.innerHTML = `<div class="uyari hata">${kacis(e.message)}</div>`; }
+  alan.classList.remove('bekle');
+  kilit();
+}
+function saatCiz() {
+  const v = durum.saatVeri;
+  const bas = `<div class="saat-bas"><b>${tarihYazi(durum.tarih)}</b><span>${v.saatler.length ? v.saatler.length + ' boş saat · ' + toplamSure() + ' dk' : 'Boş saat yok'}</span></div>`;
+  if (!v.saatler.length) {
+    $('saatler').innerHTML = bas + '<div class="saat-yok" id="enYakin">Bu gün için uygun saat kalmadı. En yakın boş gün aranıyor…</div>';
+    enYakinBul(saatIstekNo);
+    return;
+  }
+  $('saatler').innerHTML = bas + '<div class="dilimler">' + DILIM.map(([ad, f, ik]) => {
+    const l = v.saatler.filter(f);
+    return `<div class="dilim"><div class="dilim-ad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ik}</svg>${ad}<small>${l.length || ''}</small></div>
+      <div class="dilim-saat">${l.length ? l.map(s => `<button data-saat="${s}" class="${s === durum.saat ? 'secili' : ''}" onclick="saatSec('${s}')">${s}</button>`).join('') : '<span class="yok">—</span>'}</div></div>`;
+  }).join('') + '</div><div id="secimKart"></div>';
+  secimKartCiz();
+}
+function secimKartCiz() {
+  const k = $('secimKart'); if (!k) return;
+  k.innerHTML = durum.saat ? `<div class="secim-kart"><span class="kutucuk">${ISARET}</span>
+    <div><b>${durum.saat} – ${bitisSaat(durum.saat)}</b><small>${tarihYazi(durum.tarih)} · ${kacis(uzmanAd())}${durum.personel.id === 0 ? ' <em class="atandi">ilk müsait uzman</em>' : ''}</small></div></div>` : '';
+}
+function saatSec(s) {
+  durum.saat = s;
+  if (durum.personel.id === 0) {
+    const id = (durum.uzmanHarita[s] || [])[0];
+    durum.atanan = durum.uzmanlar.find(u => u.id === id) || null;
+  }
+  // Yalnızca işaret değişir; liste yeniden çizilmez, kaydırma yerinde kalır
+  document.querySelectorAll('#saatler .dilim-saat button').forEach(b => b.classList.toggle('secili', b.dataset.saat === s));
+  secimKartCiz(); kilit();
+}
+// Seçilen gün doluysa sonraki açık günleri sırayla dener (en fazla 14 gün)
+async function enYakinBul(istek) {
+  for (let i = 1; i <= 14; i++) {
+    const d = new Date(durum.tarih + 'T12:00'); d.setDate(d.getDate() + i);
+    if (!gunAcik(d)) continue;
+    const t = yerelTarih(d);
+    let v; try { v = await slotGetir(t); } catch { return; }
+    if (istek !== saatIstekNo || !$('enYakin')) return;
+    if (v.saatler.length) {
+      $('enYakin').innerHTML = `Bu gün için uygun saat kalmadı.
+        <button class="en-yakin" onclick="tarihSec('${t}')"><small>En yakın boş gün</small><b>${tarihYazi(t)}</b><span>${v.saatler[0]} ve ${v.saatler.length - 1} saat daha →</span></button>`;
+      return;
+    }
+  }
+  if ($('enYakin')) $('enYakin').textContent = 'Önümüzdeki iki hafta için uygun saat bulunamadı. Başka bir uzman seçmeyi deneyin.';
+}
+
+function tarihYazi(t) {
+  return new Date(t + 'T12:00').toLocaleDateString('tr-TR', {weekday: 'long', day: 'numeric', month: 'long'});
+}
+function biletCiz(hizmet, uzman, tarih, saat, bitis, tutar, no) {
+  const g = new Date(tarih + 'T12:00');
+  return `<div class="bilet-tarih"><small>${g.toLocaleDateString('tr-TR', {month: 'short'})}</small><b>${g.getDate()}</b><small>${g.toLocaleDateString('tr-TR', {weekday: 'short'})}</small></div>
+    <div class="bilet-govde">
+      <div class="bilet-saat">${saat} – ${bitis}${no ? `<span>#${no}</span>` : ''}</div>
+      <div class="bilet-hizmet">${hizmet}</div>
+      <div class="bilet-alt"><span>${uzman}</span><b>${tutar}</b></div>
+    </div>`;
+}
+function ozetCiz() {
+  $('ozet').innerHTML = biletCiz(secilenler().map(h => kacis(h.ad)).join(', '), kacis(uzmanAd()),
+    durum.tarih, durum.saat, bitisSaat(durum.saat), TL(toplamFiyat()));
+  $('hata4').innerHTML = '';
+}
+function telBicim(e) {
+  const r = e.value.replace(/\D/g, '').slice(0, 11);
+  e.value = [r.slice(0, 4), r.slice(4, 7), r.slice(7, 9), r.slice(9, 11)].filter(Boolean).join(' ');
+}
+
+async function randevuAl() {
+  $('ileriD').disabled = true; $('hata4').innerHTML = '';
+  saatOnbellek.clear();                       // randevudan sonra boş saatler değişir
+  try {
+    const r = await api('/api/appointments', {method: 'POST', body: JSON.stringify({
+      ad: $('ad').value, soyad: $('soyad').value, telefon: $('telefon').value, eposta: $('eposta').value,
+      kvkk: $('kvkk').checked, personel: durum.personel.id || durum.atanan.id, hizmetler: [...durum.secilen],
+      baslangic: durum.tarih + 'T' + durum.saat})});
+    $('benimTel').value = $('telefon').value;
+    try {
+      if ($('hatirlaBilgi').checked) localStorage.setItem('salonBilgi', JSON.stringify({ad: $('ad').value, soyad: $('soyad').value, telefon: $('telefon').value, eposta: $('eposta').value}));
+      else localStorage.removeItem('salonBilgi');
+    } catch {}
+    durum.son = r;
+    $('sonuc').innerHTML = biletCiz(kacis(r.hizmetler), kacis(r.personel), r.tarih, r.baslangic.slice(11, 16), r.bitis.slice(11, 16), TL(r.tutar), r.randevu_id);
+    adimaGit(5);
+  } catch (e) {
+    $('hata4').innerHTML = `<div class="uyari hata">${kacis(e.message)}</div>`;
+    // Saat bu arada başkası tarafından alındıysa saat adımına geri dön
+    if (/dolu|çakış/i.test(e.message)) { durum.saat = null; setTimeout(() => adimaGit(3), 1200); }
+    kilit();
+  }
+}
+
+// ---------- Randevularım ----------
+function benimAc() { $('perde').classList.remove('gizli'); document.body.style.overflow = 'hidden'; $('benimTel').focus(); if ($('benimTel').value) benimGetir(); }
+function benimKapat() { $('perde').classList.add('gizli'); document.body.style.overflow = ''; }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('perde').classList.contains('gizli')) benimKapat(); else if (!$('sihirbaz').classList.contains('gizli')) randevuKapat();
+});
+async function benimGetir() {
+  const tel = $('benimTel').value;
+  if (!tel) return;
+  $('benimSonuc').innerHTML = '<div class="bos">Yükleniyor…</div>';
+  try {
+    const liste = await api('/api/appointments?telefon=' + encodeURIComponent(tel));
+    const simdi = new Date();
+    $('benimSonuc').innerHTML = !liste.length ? '<div class="bos">Randevu bulunamadı.</div>' :
+      `<div class="tablo-kap"><table><tr><th>Tarih</th><th>Hizmet</th><th>Uzman</th><th>Durum</th><th></th></tr>` +
+      liste.map(r => {
+        const iptalEdilir = ['bekliyor', 'onaylandi'].includes(r.durum) && new Date(r.baslangic) > simdi;
+        return `<tr><td style="white-space:nowrap">${new Date(r.baslangic).toLocaleString('tr-TR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</td>
+          <td>${kacis(r.hizmetler)}</td><td>${kacis(r.personel)}</td>
+          <td><span class="rozet ${r.durum}">${DURUM[r.durum]}</span></td>
+          <td>${iptalEdilir ? `<button class="kucuk sil" onclick="iptal(${r.randevu_id})">İptal et</button>` : ''}</td></tr>`;
+      }).join('') + '</table></div>';
+  } catch (e) { $('benimSonuc').innerHTML = `<div class="uyari hata">${kacis(e.message)}</div>`; }
+}
+async function iptal(id) {
+  try {
+    await api(`/api/appointments/${id}?telefon=` + encodeURIComponent($('benimTel').value), {method: 'DELETE'});
+    benimGetir();
+  } catch (e) { $('benimSonuc').insertAdjacentHTML('afterbegin', `<div class="uyari hata">${kacis(e.message)}</div>`); }
+}
+
+// ---------- Görsel davranışlar ----------
+const gozlemci = 'IntersectionObserver' in window
+  ? new IntersectionObserver(g => g.forEach(x => { if (x.isIntersecting) { x.target.classList.add('gorundu'); gozlemci.unobserve(x.target); } }), {threshold: .1})
+  : null;
+function gozle() { document.querySelectorAll('.belir:not(.gorundu)').forEach(e => gozlemci ? gozlemci.observe(e) : e.classList.add('gorundu')); }
+addEventListener('scroll', () => $('ust').classList.toggle('golgeli', scrollY > 40), {passive: true});
+// Hareket azaltma tercihinde video durur; ekran dışındayken de durdurulur
+const video = $('salonVideo');
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { video.removeAttribute('autoplay'); video.pause(); }
+else if ('IntersectionObserver' in window) new IntersectionObserver(([g]) => g.isIntersecting ? video.play().catch(() => {}) : video.pause()).observe(video);
+
+document.querySelectorAll('.kvkk .kutucuk').forEach(k => k.innerHTML = ISARET);
+gozle();
+hizmetGetir().then(salonGetir);
+</script>
+</body>
+</html>

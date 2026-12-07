@@ -1,0 +1,152 @@
+% Güncel (uygulanan) EER diyagramı — tectonic eer.tex ile derlenir
+\documentclass[tikz,border=14pt]{standalone}
+\usepackage{fontspec}
+\usepackage{tikz}
+\usepackage[normalem]{ulem}
+\usepackage{xcolor}
+\usetikzlibrary{shapes.geometric,positioning,calc}
+
+\tikzset{
+  ent/.style={draw, thick, fill=blue!4, inner sep=3pt, font=\small},
+  zayif/.style={ent, double, double distance=1.6pt},
+  ili/.style={draw, thick, diamond, aspect=2.4, fill=orange!10, inner sep=1.5pt, font=\scriptsize\bfseries},
+  tanim/.style={ili, double, double distance=1.4pt},
+  tam/.style={double, double distance=1.6pt},
+  kar/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  not/.style={font=\scriptsize, align=center, text=black!70},
+}
+% \ent{ad}{konum}{BAŞLIK}{nitelikler}
+\newcommand{\ent}[5][ent]{\node[#1] (#2) at (#3) {\begin{tabular}{@{}l@{}}\multicolumn{1}{c}{\textbf{#4}}\\[-1pt]\hline #5\end{tabular}};}
+\newcommand{\anah}[1]{\underline{#1}}
+\newcommand{\kanah}[1]{\dashuline{#1}}
+\newcommand{\tur}[1]{\{\textit{#1}\}}
+
+\begin{document}
+\begin{tikzpicture}[line width=0.6pt]
+
+% ---------------- Başlık ve gösterim
+\node[anchor=north west, font=\Large\bfseries] at (-1,23.2) {Güzellik Salonu Randevu Sistemi -- EER Diyagramı (uygulanan sürüm)};
+\node[anchor=north west, font=\small] at (-1,22.3) {Öztürk Bağcı (240312006) \quad Taslaktan farklar kırmızı işaretli; ayrıntı raporun 3. bölümünde.};
+\node[draw, rounded corners, anchor=north west, font=\scriptsize, align=left, inner sep=6pt] at (-1,21.4) {%
+  \textbf{Gösterim}\\[2pt]
+  \tikz\node[ent,font=\tiny]{Varlık}; \quad \tikz\node[zayif,font=\tiny]{Zayıf varlık};\\[3pt]
+  \tikz\node[ili,font=\tiny]{İLİŞKİ}; \quad \tikz\node[tanim,font=\tiny]{TANIMLAYICI};\\[3pt]
+  \underline{anahtar} \quad \tur{türetilmiş} \quad \textcolor{red!70!black}{kırmızı}: taslağa göre yeni/değişen\\
+  \tikz\draw[tam] (0,0)--(0.8,0); tam katılım \quad \tikz\draw (0,0)--(0.8,0); kısmi katılım\\
+  \textbf{o}: örtüşen özelleştirme};
+
+% ---------------- Kişi hiyerarşisi
+\ent{kisi}{16,20.2}{KİŞİ}{\anah{kisi\_id}\\ad, soyad\\telefon (tekil)\\e\_posta (tekil)\\\textcolor{red!70!black}{dogum\_tarihi}}
+\node[draw, thick, circle, inner sep=2pt, font=\small\bfseries] (oz) at (16,16.9) {o};
+\draw[tam] (kisi) -- (oz);
+\node[not] at (18.6,17.3) {örtüşen, tam katılım\\(personel aynı zamanda müşteri olabilir)};
+
+\ent{musteri}{8.5,14.6}{MÜŞTERİ}{sadakat\_puani\\kvkk\_onay\\kayit\_tarihi\\\tur{yas} (v\_musteri)}
+\ent{personel}{23.5,14.6}{PERSONEL}{\textcolor{red!70!black}{uzmanlik}\\prim\_orani (0--0,5)\\ise\_giris\\aktif}
+\draw (oz) -- (musteri.north east);
+\draw (oz) -- (personel.north west);
+\draw (musteri.north east) ++(1.2,0.55) node[font=\small] {$\cup$};
+\draw (personel.north west) ++(-1.2,0.55) node[font=\small] {$\cup$};
+
+% ---------------- Personel çevresi
+\node[tanim] (sahip) at (28.2,19.3) {SAHİP};
+\ent[zayif]{plan}{32.6,19.3}{ÇALIŞMA\_PLANI}{\kanah{gun} (1--7)\\baslangic, bitis}
+\draw (personel.north east) -- node[kar]{1} (sahip);
+\draw[tam] (sahip) -- node[kar]{N} (plan);
+
+\node[ili] (izinal) at (28.2,15.6) {İZİN\_ALIR};
+\ent{izin}{32.6,15.6}{İZİN}{\anah{izin\_id}\\baslangic, bitis\\aciklama\\\textcolor{red!70!black}{çakışma yok (EXCLUDE)}}
+\draw (personel.east) -- node[kar]{1} (izinal);
+\draw[tam] (izinal) -- node[kar]{N} (izin);
+
+\node[ili] (yapabilir) at (27.6,10.9) {YAPABİLİR};
+\draw (personel.south east) -- node[kar]{M} (yapabilir);
+
+% ---------------- Randevu
+\ent{randevu}{16,9.6}{RANDEVU}{\anah{randevu\_id}\\baslangic\\\textcolor{red!70!black}{bitis (saklanır)}\\durum\\olusturma}
+\node[not, text=red!70!black, anchor=west] at (21.6,4.9) {bitis: dışlama kısıtı için\\saklanır, hizmet\\sürelerinden hesaplanır};
+
+\node[ili] (alir) at (12,12.3) {ALIR};
+\draw (musteri.south east) -- node[kar]{1} (alir);
+\draw[tam] (alir) -- node[kar]{N} (randevu.north west);
+
+\node[ili] (yapar) at (20,12.3) {YAPAR};
+\draw (personel.south west) -- node[kar]{1} (yapar);
+\draw[tam] (yapar) -- node[kar]{N} (randevu.north east);
+
+% ---------------- Hizmet
+\ent{hizmet}{27.6,6.6}{HİZMET}{\anah{hizmet\_id}\\ad (tekil)\\sure\_dk\\fiyat\\aktif}
+\draw (yapabilir) -- node[kar]{N} (hizmet);
+
+\node[ili] (icerir) at (21.8,8.3) {İÇERİR};
+\draw[tam] (randevu.east) -- node[kar]{M} (icerir);
+\draw (icerir) -- node[kar]{N} (hizmet.west);
+\node[not] at (21.8,9.35) {fiyat (uygulanan)};
+
+\node[ili] (ait) at (31.6,9.2) {AİT};
+\ent{kategori}{34.6,11.2}{KATEGORİ}{\anah{kategori\_id}\\ad (tekil)}
+\draw[tam] (hizmet.north east) -- node[kar]{N} (ait);
+\draw (ait) -- node[kar]{1} (kategori);
+
+% ---------------- Ürün ve stok
+\node[ili] (tuketir) at (27.6,2.9) {TÜKETİR};
+\node[not] at (29.6,2.9) {miktar};
+\ent{urun}{27.6,-0.6}{ÜRÜN}{\anah{urun\_id}\\ad, birim\\stok\\kritik\_seviye}
+\draw (hizmet) -- node[kar]{M} (tuketir);
+\draw (tuketir) -- node[kar]{N} (urun);
+
+\ent[ent, draw=red!70!black]{stok}{21.3,-0.6}{\textcolor{red!70!black}{STOK\_HAREKET}}{\anah{hareket\_id}\\miktar (+/--)\\tarih}
+\node[ili, draw=red!70!black] (hareket) at (24.6,-0.6) {HAREKET};
+\draw (urun) -- node[kar]{1} (hareket);
+\draw[tam] (hareket) -- node[kar]{N} (stok);
+\node[ili, draw=red!70!black] (dusurur) at (19.9,3.6) {DÜŞÜRÜR};
+\draw (randevu.south east) -- node[kar]{1} (dusurur);
+\draw (dusurur) -- node[kar]{N} (stok);
+
+% ---------------- Değerlendirme ve prim
+\node[tanim] (degerlenir) at (16,3.9) {DEĞERLENİR};
+\ent[zayif]{deger}{16,0.4}{DEĞERLENDİRME}{puan (1--5)\\yorum\\tarih}
+\draw (randevu.south) -- node[kar]{1} (degerlenir);
+\draw[tam] (degerlenir) -- node[kar]{1} (deger);
+
+\ent[ent, draw=red!70!black]{prim}{11.2,0.6}{\textcolor{red!70!black}{PRİM}}{\anah{prim\_id}\\tutar\\tarih\\personel\_id (kayıt anı)}
+\node[ili, draw=red!70!black] (dogurur) at (12.4,4.4) {DOĞURUR};
+\draw (randevu.south west) -- node[kar]{1} (dogurur);
+\draw[tam] (dogurur) -- node[kar]{1} (prim);
+\node[not, text=red!70!black] at (8.4,2.9) {taslaktaki İÇERİR.personel\_payi\\yerine ayrı varlık};
+
+% ---------------- Paket
+\node[ili] (satinalir) at (3.6,10.2) {SATIN\_ALIR};
+\ent{mpaket}{3.6,4.6}{MÜŞTERİ\_PAKETİ}{\anah{musteri\_paket\_id}\\alis\_tarihi\\kalan\_seans ($\geq 0$)}
+\draw (musteri.west) -- node[kar]{1} (satinalir);
+\draw[tam] (satinalir) -- node[kar]{N} (mpaket);
+
+\node[ili] (seans) at (9.3,6.3) {SEANS\_DÜŞER};
+\draw (randevu.west) -- node[kar]{N} (seans);
+\draw (seans) -- node[kar]{1} (mpaket.north east);
+
+\node[ili] (turu) at (3.6,-0.4) {TÜRÜ};
+\ent{paket}{7.6,-3.2}{PAKET}{\anah{paket\_id}\\ad (tekil)\\seans\_sayisi\\fiyat}
+\draw[tam] (mpaket) -- node[kar]{N} (turu);
+\draw (turu) |- node[kar, pos=0.75]{1} (paket.west);
+
+\node[ili] (kapsar) at (30.8,-3.2) {KAPSAR};
+\draw[tam] (paket.east) -- node[kar, pos=0.9]{N} (kapsar);
+\draw (kapsar.north) -- node[kar]{1} (30.8,5.9) -- ($(hizmet.east)+(0,-0.7)$);
+
+% ---------------- Ödeme
+\ent{odeme}{3.6,13.9}{ÖDEME}{\anah{odeme\_id}\\tutar\\yontem\\tarih}
+\node[ili] (odenir) at (9.6,10.9) {ÖDENİR};
+\draw (randevu.north west) ++(0,-0.6) -- node[kar]{1} (odenir);
+\draw (odenir) -- node[kar]{N} (odeme.south east);
+\node[ili, draw=red!70!black] (podenir) at (0.2,8.4) {\textcolor{red!70!black}{PAKET\_ÖDENİR}};
+\draw (odeme.south west) -- node[kar]{N} (podenir);
+\draw (podenir) -- node[kar]{1} (mpaket.north west);
+\node[not, text=red!70!black] at (3.6,16.4) {ödeme ya randevuya ya pakete bağlı (CHECK)};
+
+% ---------------- Yönetici hesabı (alandan bağımsız)
+\ent[ent, draw=red!70!black, fill=gray!8]{yonetici}{33.6,22.0}{\textcolor{red!70!black}{YÖNETİCİ\_HESAP}}{\anah{hesap\_id}\\kullanici\_adi (tekil)\\e\_posta (tekil)\\parola\_ozeti (scrypt)\\son\_giris}
+\node[not, anchor=east] at (31.3,22.2) {uygulama güvenliği; ilişkisi yok,\\salon\_* rollerine kapalı};
+
+\end{tikzpicture}
+\end{document}

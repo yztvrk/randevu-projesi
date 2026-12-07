@@ -1,0 +1,59 @@
+# randevu.velsiasoftware.com — Coolify'ın Traefik vekil sunucusu üzerinden yayın
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    command: ["postgres", "-c", "timezone=Europe/Istanbul"]
+    environment:
+      POSTGRES_DB: salon
+      POSTGRES_PASSWORD: ${DB_PAROLA}
+      TZ: Europe/Istanbul
+    volumes:
+      - veri:/var/lib/postgresql/data
+      - ./db/01_sema.sql:/docker-entrypoint-initdb.d/01.sql:ro
+      - ./db/02_kurallar.sql:/docker-entrypoint-initdb.d/02.sql:ro
+      - ./db/03_gorunumler.sql:/docker-entrypoint-initdb.d/03.sql:ro
+      - ./db/04_guvenlik.sql:/docker-entrypoint-initdb.d/04.sql:ro
+      - ./db/05_ornek_veri.sql:/docker-entrypoint-initdb.d/05.sql:ro
+      - ./db/08_yonetici.sql:/docker-entrypoint-initdb.d/08.sql:ro
+      - ./db/09_personel_ekle.sql:/docker-entrypoint-initdb.d/09.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "salon"]
+      interval: 10s
+      retries: 5
+    networks: [ic]
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      SALON_DB: "host=db user=postgres password=${DB_PAROLA} dbname=salon options='-c search_path=salon,public'"
+      SALON_PAROLA: ${SALON_PAROLA}
+      SALON_KULLANICI: ${SALON_KULLANICI:-yonetici}
+      SALON_EPOSTA: ${SALON_EPOSTA:-yonetim@velsiasoftware.com}
+      SALON_GIZLI: ${SALON_GIZLI}
+      SALON_HTTPS: "1"
+      TZ: Europe/Istanbul
+    networks: [ic, coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.salon-http.entrypoints=http
+      - traefik.http.routers.salon-http.rule=Host(`randevu.velsiasoftware.com`)
+      - traefik.http.routers.salon-http.middlewares=salon-https
+      - traefik.http.middlewares.salon-https.redirectscheme.scheme=https
+      - traefik.http.routers.salon.entrypoints=https
+      - traefik.http.routers.salon.rule=Host(`randevu.velsiasoftware.com`)
+      - traefik.http.routers.salon.tls=true
+      - traefik.http.routers.salon.tls.certresolver=letsencrypt
+      - traefik.http.services.salon.loadbalancer.server.port=8000
+
+volumes:
+  veri:
+
+networks:
+  ic:
+  coolify:
+    external: true
