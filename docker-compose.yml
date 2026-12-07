@@ -4,6 +4,10 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     command: ["postgres", "-c", "timezone=Europe/Istanbul"]
+    # Sunucudaki diğer projeleri etkilememesi için sınırlar; veritabanı dışarıya port açmaz
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 200
     environment:
       POSTGRES_DB: salon
       POSTGRES_PASSWORD: ${DB_PAROLA}
@@ -26,6 +30,13 @@ services:
   web:
     build: .
     restart: unless-stopped
+    # Ele geçirilse bile yetki kazanamaz, dosya sistemine yazamaz, sunucunun kaynaklarını tüketemez
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 512m
+    pids_limit: 200
     depends_on:
       db: {condition: service_healthy}
     environment:
